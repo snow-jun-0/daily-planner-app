@@ -45,3 +45,9 @@ example
 # native build outputs
 **/build/
 *.class
+
+# 릴리즈 서명 키·비밀번호 (저장소 밖 ~/.android-keystores, ~/.gradle/gradle.properties에 보관)
+*.keystore
+!android/app/debug.keystore
+*.p12
+keystore.properties
