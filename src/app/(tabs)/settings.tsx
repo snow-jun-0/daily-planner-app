@@ -4,6 +4,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Alert, StyleSheet, View } from 'react-native';
 
 import { Text } from '@/components/ui/text';
+import { AccountCard } from '@/components/planner/account-card';
 import { PlannerScreen } from '@/components/planner/planner-screen';
 import {
   Divider,
@@ -76,6 +77,8 @@ export default function SettingsScreen() {
   return (
     <PlannerScreen>
       <Text style={styles.title}>설정</Text>
+
+      <AccountCard />
 
       {PRO_ENABLED ? (
         <SettingsGroup>
@@ -177,7 +180,7 @@ export default function SettingsScreen() {
         <SettingsRow
           icon="save-outline"
           title="백업 · 복원"
-          subtitle="구글 계정에 자동 저장 · 파일로 내보내기"
+          subtitle="이전 기록으로 되돌리기 · 파일로 내보내기"
           onPress={() => router.push('/backup' as never)}
         />
         <Divider />

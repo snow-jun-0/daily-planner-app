@@ -26,15 +26,7 @@ import {
   subscribeCloud,
 } from '@/lib/cloud-backup';
 import type { CloudFile } from '@/lib/cloud-rules';
-import { todayKey } from '@/lib/date';
-
-function fmtWhen(ms: number): string {
-  const d = new Date(ms);
-  const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  const day = key === todayKey() ? '오늘' : `${d.getMonth() + 1}월 ${d.getDate()}일`;
-  const h = d.getHours();
-  return `${day} ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`;
-}
+import { formatWhen as fmtWhen } from '@/lib/date';
 
 /** E7 — 백업·복원: 구글 자동 저장 + 파일 (+ E8 복원 확인) */
 export default function BackupScreen() {

@@ -71,3 +71,11 @@ export function streakOf(done: Set<string>, today: string): { current: number; b
   }
   return { current, best };
 }
+
+/** epoch ms -> "오늘 오후 6:20" / "1월 3일 오전 9:05" */
+export function formatWhen(ms: number): string {
+  const d = new Date(ms);
+  const day = toDateKey(d) === todayKey() ? '오늘' : `${d.getMonth() + 1}월 ${d.getDate()}일`;
+  const h = d.getHours();
+  return `${day} ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`;
+}

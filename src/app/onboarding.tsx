@@ -1,16 +1,25 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { useMemo, useState, useSyncExternalStore } from 'react';
+import { Alert, Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/ui/text';
+import { LoginBackdrop } from '@/components/planner/login-backdrop';
 import { MiniGrid, withAlpha } from '@/components/planner/mini-grid';
 import { ThemePicker } from '@/components/planner/theme-picker';
 import { TimeTimerDial } from '@/components/planner/time-timer-dial';
 import type { AppTheme } from '@/constants/theme';
 import { PlannerRadius, PlannerSerif, PlannerType, Spacing, subjectText } from '@/constants/theme';
 import { useTheme, useThemeControl } from '@/constants/theme-context';
+import {
+  connectCloud,
+  getCloudState,
+  keepThisDevice,
+  restoreCloud,
+  subscribeCloud,
+} from '@/lib/cloud-backup';
+import { formatWhen } from '@/lib/date';
 import { setOnboarded } from '@/lib/settings';
 import {
   CELL_COUNT,
@@ -33,7 +42,8 @@ const SLIDES = [
   { title: 'TOTAL TIME이 쌓여요', body: '실제로 채운 칸만 합산해요.\n과목별 시간과 달성률도 한눈에.' },
 ];
 
-/** 소개 → 테마 고르기 → 과목 고르기 → 시작 */
+/** 로그인(선택) → 소개 → 테마 고르기 → 과목 고르기 → 시작 */
+const LOGIN_STEP = -1;
 const THEME_STEP = SLIDES.length;
 const PICK_STEP = THEME_STEP + 1;
 const START_STEP = PICK_STEP + 1;
@@ -57,7 +67,9 @@ export default function OnboardingScreen() {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const { appTheme } = useThemeControl();
-  const [step, setStep] = useState(0);
+  const [step, setStep] = useState(LOGIN_STEP);
+  const cloud = useSyncExternalStore(subscribeCloud, getCloudState, getCloudState);
+  const [busy, setBusy] = useState(false);
   const [picked, setPicked] = useState<string[]>(['수학', '영어', '전공']);
   const [custom, setCustom] = useState<string[]>([]);
   const [draft, setDraft] = useState('');
@@ -83,6 +95,92 @@ export default function OnboardingScreen() {
 
   const skip = () => setStep(THEME_STEP);
 
+  const run = async (title: string, job: () => Promise<void>) => {
+    if (busy) return;
+    setBusy(true);
+    try {
+      await job();
+    } catch (e) {
+      Alert.alert(title, e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
+  };
+  /** 로그인 — 전에 저장한 기록이 있으면 그 자리에서 이어 쓸지 묻고, 없으면 소개로 넘어간다 */
+  const login = () =>
+    run('로그인하지 못했어요', async () => {
+      if ((await connectCloud()) && !getCloudState().foreign) setStep(0);
+    });
+
+  // ── 로그인 ──
+  if (step === LOGIN_STEP) {
+    const { foreign, saved } = cloud;
+    return (
+      <View style={styles.fill}>
+      <LoginBackdrop />
+      <SafeAreaView style={styles.loginRoot}>
+        <View style={styles.loginText}>
+          <Image source={require('../../assets/images/icon.png')} style={styles.logo} />
+          <Text style={styles.title}>
+            {foreign ? '다시 만나서 반가워요!' : '하루를 색칠하는\n나만의 시간표'}
+          </Text>
+          <Text style={styles.body}>
+            {foreign
+              ? `${saved?.email}\n${formatWhen(Date.parse(foreign.modifiedTime))}에 저장한 기록이 있어요.`
+              : '로그인하면 기록이 자동으로 저장되고\n폰을 바꿔도 그대로 이어 쓸 수 있어요.'}
+          </Text>
+        </View>
+        {foreign ? (
+          <View style={styles.bottom}>
+            <Pressable
+              style={[styles.primary, busy && styles.dim]}
+              disabled={busy}
+              onPress={() => void run('기록을 가져오지 못했어요', () => restoreCloud(foreign))}>
+              <Text style={styles.primaryText}>{busy ? '가져오는 중…' : '이어서 쓰기'}</Text>
+            </Pressable>
+            <Pressable
+              style={styles.textBtn}
+              disabled={busy}
+              onPress={() =>
+                void run('다시 시도해 주세요', async () => {
+                  await keepThisDevice();
+                  setStep(0);
+                })
+              }>
+              <Text style={styles.label}>새로 시작하기</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <View style={styles.bottom}>
+            <Pressable
+              style={[styles.google, busy && styles.dim]}
+              disabled={busy}
+              onPress={() => void login()}
+              accessibilityRole="button">
+              <Ionicons name="logo-google" size={18} color={theme.ink} />
+              <Text style={[styles.primaryText, { color: theme.ink }]}>
+                {busy ? '로그인하는 중…' : 'Google로 계속하기'}
+              </Text>
+            </Pressable>
+            <Pressable style={styles.textBtn} disabled={busy} onPress={() => setStep(0)}>
+              <Text style={styles.label}>로그인 없이 시작하기</Text>
+            </Pressable>
+            <View style={styles.legal}>
+              <Pressable onPress={() => router.push('/legal?doc=terms' as never)} hitSlop={8}>
+                <Text style={styles.caption}>이용약관</Text>
+              </Pressable>
+              <Text style={styles.caption}>·</Text>
+              <Pressable onPress={() => router.push('/legal?doc=privacy' as never)} hitSlop={8}>
+                <Text style={styles.caption}>개인정보처리방침</Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
+      </SafeAreaView>
+      </View>
+    );
+  }
+
   // ── C7: 시작 ──
   if (step === START_STEP) {
     return (
@@ -93,18 +191,14 @@ export default function OnboardingScreen() {
           </View>
           <Text style={[styles.title, { color: theme.paper }]}>준비 끝!{'\n'}첫 칸을 채워 볼까요?</Text>
           <Text style={[styles.body, { color: theme.paper, opacity: 0.7 }]}>
-            계정 없이 바로 쓸 수 있어요.{'\n'}기록은 이 기기에 저장돼요.
+            {cloud.saved
+              ? '기록은 내 구글 드라이브에 자동으로 저장돼요.'
+              : '기록은 이 폰에 저장돼요.\n설정에서 로그인하면 자동으로 백업돼요.'}
           </Text>
         </View>
         <View style={styles.bottom}>
           <Pressable style={[styles.primary, { backgroundColor: theme.paper }]} onPress={() => void finish()}>
             <Text style={[styles.primaryText, { color: theme.ink }]}>바로 시작하기</Text>
-          </Pressable>
-          <Pressable
-            style={styles.restore}
-            onPress={() => router.push('/backup' as never)}
-            accessibilityRole="button">
-            <Text style={[styles.body, { color: theme.paper }]}>전에 쓰던 기록 가져오기</Text>
           </Pressable>
         </View>
       </SafeAreaView>
@@ -281,7 +375,24 @@ const makeStyles = (theme: AppTheme) =>
   StyleSheet.create({
     root: { flex: 1, backgroundColor: theme.screen, paddingHorizontal: Spacing.four },
     dark: { backgroundColor: theme.ink },
-    restore: { paddingVertical: 12, alignItems: 'center' },
+    fill: { flex: 1 },
+    loginRoot: { flex: 1, paddingHorizontal: Spacing.four },
+    loginText: { flex: 1, alignItems: 'center', justifyContent: 'flex-end', gap: 12, paddingBottom: 36 },
+    logo: { width: 88, height: 88, borderRadius: 22, marginBottom: 12 },
+    google: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: 10,
+      paddingVertical: 16,
+      borderRadius: PlannerRadius.md,
+      borderWidth: 1,
+      borderColor: theme.textTertiary,
+      backgroundColor: theme.sheet,
+    },
+    textBtn: { paddingVertical: 10, alignItems: 'center' },
+    dim: { opacity: 0.5 },
+    legal: { flexDirection: 'row', justifyContent: 'center', gap: 8 },
     topBar: { alignItems: 'flex-end', paddingVertical: Spacing.three },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
     centerText: { textAlign: 'center' },
