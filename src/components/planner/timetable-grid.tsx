@@ -575,7 +575,7 @@ export function TimetableGrid({
           <Text style={styles.totalValue}>{fmtTotal(actualMin)}</Text>
           <Text style={styles.rateSub}>
             {plannedMin > 0
-              ? `계획 ${fmtHM(plannedMin)} · ${Math.round(rate * 100)}% 달성`
+              ? `계획 ${fmtHM(plannedMin)} · ${Math.round(rate * 100)}%`
               : '계획 없음'}
           </Text>
         </View>
