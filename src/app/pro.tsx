@@ -1,16 +1,27 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { ActivityIndicator, Alert, Linking, Modal, Platform, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Alert,
+  Linking,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { Text } from '@/components/ui/text';
 import { ProBadge } from '@/components/planner/pro-lock';
 import type { AppTheme } from '@/constants/theme';
-import { PlannerRadius, PlannerSerif, PlannerShadow, PlannerType, Spacing } from '@/constants/theme';
+import { PlannerRadius, PlannerSerif, PlannerType, Spacing } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
 import { addDays, todayKey } from '@/lib/date';
-import { priceOf, purchasePro, restorePro, setDevPro, usePro, type ProPlan } from '@/lib/pro';
+import { PRO_ENABLED, priceOf, purchasePro, restorePro, setDevPro, usePro, type ProPlan } from '@/lib/pro';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -80,6 +91,8 @@ export default function ProScreen() {
   const closeConfirm = () => {
     if (!busy) setConfirm(false);
   };
+
+  if (!PRO_ENABLED) return <Redirect href="/" />;
 
   // ── J4: 결제 완료 ──
   if (done) {
@@ -290,7 +303,7 @@ export default function ProScreen() {
 
 const makeStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    root: { flex: 1, backgroundColor: theme.paper },
+    root: { flex: 1, backgroundColor: theme.screen },
     topBar: { alignItems: 'flex-end', paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
     content: { padding: Spacing.three, gap: Spacing.three },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 10, padding: Spacing.four },
@@ -331,7 +344,7 @@ const makeStyles = (theme: AppTheme) =>
       borderRadius: PlannerRadius.card,
       padding: Spacing.three,
       gap: 14,
-      ...PlannerShadow,
+      ...theme.cardFx,
     },
     featureRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
     featureIcon: {
@@ -377,6 +390,7 @@ const makeStyles = (theme: AppTheme) =>
       paddingVertical: 16,
       borderRadius: PlannerRadius.md,
       backgroundColor: theme.accent,
+      ...theme.btnFx,
       alignItems: 'center',
     },
     primaryText: { ...PlannerType.bodyMedium, fontWeight: '700', color: theme.onAccent },
@@ -396,7 +410,7 @@ const makeStyles = (theme: AppTheme) =>
     doneRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
     sheet: {
-      backgroundColor: theme.card,
+      backgroundColor: theme.sheet,
       borderTopLeftRadius: PlannerRadius.lg,
       borderTopRightRadius: PlannerRadius.lg,
       padding: 20,

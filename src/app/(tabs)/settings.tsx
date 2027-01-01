@@ -1,8 +1,9 @@
 import Constants from 'expo-constants';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/text';
 import { PlannerScreen } from '@/components/planner/planner-screen';
 import {
   Divider,
@@ -12,11 +13,10 @@ import {
   Toggle,
 } from '@/components/planner/settings-ui';
 import type { AppTheme } from '@/constants/theme';
-import { PlannerRadius, PlannerSerif, PlannerType, Spacing } from '@/constants/theme';
+import { PlannerSerif, PlannerType, Spacing, THEME_INFO } from '@/constants/theme';
 import { useTheme, useThemeControl } from '@/constants/theme-context';
 import { usePrefs } from '@/hooks/use-prefs';
-import { usePro } from '@/lib/pro';
-import { deleteAccount, signInWithGoogle, signOut, useAuthSession } from '@/lib/auth';
+import { PRO_ENABLED, usePro } from '@/lib/pro';
 import { OPERATOR_NAME, openContact } from '@/lib/contact';
 import { cancelDailyReflection, scheduleDailyReflection } from '@/lib/notify';
 import * as pomodoro from '@/lib/pomodoro';
@@ -27,8 +27,7 @@ import { syncWidgets } from '@/lib/widget-sync';
 export default function SettingsScreen() {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  const { isDark, setDark } = useThemeControl();
-  const { session } = useAuthSession();
+  const { appTheme } = useThemeControl();
   const [prefs, updatePrefs] = usePrefs();
   const pro = usePro();
   const [reviewAlert, setReviewAlert] = useState(false);
@@ -48,44 +47,6 @@ export default function SettingsScreen() {
       });
     }, []),
   );
-
-  const handleGoogle = () => {
-    if (session) {
-      Alert.alert('로그아웃', '로그아웃할까요?', [
-        { text: '취소', style: 'cancel' },
-        { text: '로그아웃', style: 'destructive', onPress: () => void signOut() },
-      ]);
-    } else {
-      void signInWithGoogle().catch((e: unknown) => {
-        Alert.alert('로그인 실패', e instanceof Error ? e.message : String(e));
-      });
-    }
-  };
-
-  const handleDeleteAccount = () => {
-    Alert.alert(
-      '계정 탈퇴',
-      '계정과 클라우드 백업이 영구 삭제되고 되돌릴 수 없어요.\n\n' +
-        '· 이 기기에 저장된 기록은 그대로 남아요 (설정 › 데이터 초기화로 지울 수 있어요)\n' +
-        '· Pro 구독은 탈퇴해도 자동 해지되지 않아요. 스토어 › 구독에서 해지해 주세요',
-      [
-        { text: '취소', style: 'cancel' },
-        {
-          text: '탈퇴',
-          style: 'destructive',
-          onPress: () =>
-            void deleteAccount()
-              .then(() => Alert.alert('탈퇴 완료', '계정과 클라우드 백업을 삭제했어요.'))
-              .catch((e: unknown) =>
-                Alert.alert(
-                  '탈퇴하지 못했어요',
-                  `잠시 후 다시 시도해 주세요.\n(${e instanceof Error ? e.message : String(e)})`,
-                ),
-              ),
-        },
-      ],
-    );
-  };
 
   const handleReviewAlert = (v: boolean) => {
     setReviewAlert(v);
@@ -116,14 +77,16 @@ export default function SettingsScreen() {
     <PlannerScreen>
       <Text style={styles.title}>설정</Text>
 
-      <SettingsGroup>
-        <SettingsRow
-          icon="sparkles-outline"
-          title="데일리 플래너 Pro"
-          subtitle={pro.isPro ? 'Pro 사용 중' : '고급 통계 · 공유 카드 스타일 · 테마'}
-          onPress={() => router.push('/pro' as never)}
-        />
-      </SettingsGroup>
+      {PRO_ENABLED ? (
+        <SettingsGroup>
+          <SettingsRow
+            icon="sparkles-outline"
+            title="데일리 플래너 Pro"
+            subtitle={pro.isPro ? 'Pro 사용 중' : '고급 통계 · 공유 카드 스타일 · 테마'}
+            onPress={() => router.push('/pro' as never)}
+          />
+        </SettingsGroup>
+      ) : null}
 
       <SettingsGroup label="타임테이블">
         <SettingsRow
@@ -197,22 +160,17 @@ export default function SettingsScreen() {
         <SettingsRow
           icon="color-palette-outline"
           title="테마"
-          subtitle="과목 색 팔레트"
+          subtitle="화면 분위기 · 글씨체 · 과목 색"
+          value={THEME_INFO[appTheme].name}
           onPress={() => router.push('/theme' as never)}
-        />
-        <Divider />
-        <SettingsRow
-          icon="moon-outline"
-          title="다크 모드"
-          right={<Toggle value={isDark} onChange={setDark} />}
         />
       </SettingsGroup>
 
       <SettingsGroup label="데이터">
         <SettingsRow
-          icon="cloud-upload-outline"
-          title="백업 · 동기화"
-          subtitle={session ? (session.user.email ?? '로그인됨') : '이 기기에만 저장 중'}
+          icon="save-outline"
+          title="백업 · 복원"
+          subtitle="백업 파일로 내보내고 불러오기"
           onPress={() => router.push('/backup' as never)}
         />
         <Divider />
@@ -223,31 +181,6 @@ export default function SettingsScreen() {
           danger
           onPress={handleReset}
         />
-      </SettingsGroup>
-
-      <SettingsGroup label="계정">
-        <SettingsRow
-          icon="logo-google"
-          title="Google 로그인"
-          subtitle={session ? (session.user.email ?? '로그인됨') : '로그인하면 클라우드 백업을 쓸 수 있어요'}
-          right={
-            <Pressable style={styles.connectBtn} onPress={handleGoogle}>
-              <Text style={styles.connectText}>{session ? '로그아웃' : '로그인'}</Text>
-            </Pressable>
-          }
-        />
-        {session ? (
-          <>
-            <Divider />
-            <SettingsRow
-              icon="person-remove-outline"
-              title="계정 탈퇴"
-              subtitle="계정과 클라우드 백업을 삭제합니다"
-              danger
-              onPress={handleDeleteAccount}
-            />
-          </>
-        ) : null}
       </SettingsGroup>
 
       <SettingsGroup label="정보">
@@ -298,11 +231,4 @@ const makeStyles = (theme: AppTheme) =>
     },
     segmentWrap: { paddingBottom: 14 },
     credit: { ...PlannerType.caption, color: theme.textTertiary, textAlign: 'center' },
-    connectBtn: {
-      paddingVertical: 8,
-      paddingHorizontal: 14,
-      borderRadius: PlannerRadius.md,
-      backgroundColor: theme.surface,
-    },
-    connectText: { ...PlannerType.labelStrong, color: theme.ink },
   });

@@ -1,10 +1,11 @@
 import { useMemo } from 'react';
 import { Ionicons } from '@expo/vector-icons';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ProgressRing } from './progress-ring';
 
-import { PlannerRadius, PlannerShadow, Spacing } from '@/constants/theme';
+import { Text } from '@/components/ui/text';
+import { PlannerRadius, Spacing } from '@/constants/theme';
 import type { AppTheme } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
 
@@ -88,7 +89,7 @@ const makeStyles = (theme: AppTheme) =>
     borderRadius: PlannerRadius.card,
     padding: Spacing.three,
     gap: Spacing.three,
-    ...PlannerShadow,
+    ...theme.cardFx,
   },
   left: {
     alignItems: 'center',

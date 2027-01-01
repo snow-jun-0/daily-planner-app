@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/text';
 import type { PlanBlock } from '@/components/planner/focus-sheet';
 import { withAlpha } from '@/components/planner/mini-grid';
 import type { AppTheme } from '@/constants/theme';
-import { PlannerRadius, PlannerType } from '@/constants/theme';
+import { PlannerRadius, PlannerType, subjectText } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
 import { CELL_COUNT, CELL_MIN, cellLabel, type Category } from '@/lib/timetable';
 
@@ -75,7 +76,7 @@ export function PlanSheet({ cats, initial, isNew, onClose, onSave, onDelete }: P
                     on && { borderColor: c.color, backgroundColor: withAlpha(c.color, 0.12) },
                   ]}>
                   <View style={[styles.dot, { backgroundColor: c.color }]} />
-                  <Text style={[styles.chipText, on && { color: c.color }]}>{c.name}</Text>
+                  <Text style={[styles.chipText, on && { color: subjectText(theme, c.color) }]}>{c.name}</Text>
                 </Pressable>
               );
             })}
@@ -146,7 +147,7 @@ export const makeStyles = (theme: AppTheme) =>
   StyleSheet.create({
     backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
     sheet: {
-      backgroundColor: theme.card,
+      backgroundColor: theme.sheet,
       borderTopLeftRadius: PlannerRadius.lg,
       borderTopRightRadius: PlannerRadius.lg,
       padding: 20,
@@ -220,6 +221,7 @@ export const makeStyles = (theme: AppTheme) =>
     saveBtn: {
       flex: 1,
       backgroundColor: theme.accent,
+      ...theme.btnFx,
       borderRadius: PlannerRadius.md,
       paddingVertical: 15,
       alignItems: 'center',

@@ -1,9 +1,10 @@
 import { Ionicons } from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text } from 'react-native';
+import { Modal, Pressable, StyleSheet } from 'react-native';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 
+import { Text } from '@/components/ui/text';
 import type { AppTheme } from '@/constants/theme';
 import { PlannerRadius, PlannerType } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
@@ -104,7 +105,7 @@ const makeStyles = (theme: AppTheme) =>
     },
     cardWrap: { width: '100%', maxWidth: 320 },
     card: {
-      backgroundColor: theme.card,
+      backgroundColor: theme.sheet,
       borderRadius: PlannerRadius.card,
       padding: 24,
       alignItems: 'center',
@@ -126,6 +127,7 @@ const makeStyles = (theme: AppTheme) =>
       alignSelf: 'stretch',
       marginTop: 14,
       backgroundColor: theme.accent,
+      ...theme.btnFx,
       borderRadius: PlannerRadius.md,
       paddingVertical: 13,
       alignItems: 'center',

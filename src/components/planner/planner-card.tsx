@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import type { ReactNode } from 'react';
 import { StyleSheet, View, type ViewProps } from 'react-native';
 
-import { PlannerRadius, PlannerShadow, Spacing } from '@/constants/theme';
+import { PlannerRadius, Spacing } from '@/constants/theme';
 import type { AppTheme } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
 
@@ -32,6 +32,6 @@ const makeStyles = (theme: AppTheme) =>
     borderWidth: StyleSheet.hairlineWidth * 2,
     borderRadius: PlannerRadius.lg,
     padding: Spacing.three,
-    ...PlannerShadow,
+    ...theme.cardFx,
   },
 });

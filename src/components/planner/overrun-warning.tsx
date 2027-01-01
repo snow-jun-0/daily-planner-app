@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo } from 'react';
-import { Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Text } from '@/components/ui/text';
 import { withAlpha } from '@/components/planner/mini-grid';
 import type { AppTheme } from '@/constants/theme';
 import { PlannerRadius, PlannerSerif, PlannerType, Spacing } from '@/constants/theme';
@@ -135,6 +136,7 @@ const makeStyles = (theme: AppTheme) =>
       paddingVertical: 16,
       borderRadius: PlannerRadius.md,
       backgroundColor: theme.accent,
+      ...theme.btnFx,
       alignItems: 'center',
     },
     primaryText: { ...PlannerType.bodyMedium, fontWeight: '700', color: theme.onAccent },
@@ -143,7 +145,7 @@ const makeStyles = (theme: AppTheme) =>
       borderRadius: PlannerRadius.md,
       borderWidth: 1,
       borderColor: theme.line,
-      backgroundColor: theme.card,
+      backgroundColor: theme.sheet,
       alignItems: 'center',
     },
     secondaryText: { ...PlannerType.bodyMedium, fontWeight: '700', color: theme.ink },

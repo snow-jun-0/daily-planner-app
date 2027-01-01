@@ -1,7 +1,10 @@
-import { useState } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import { Planner, PlannerRadius } from '@/constants/theme';
+import { Text } from '@/components/ui/text';
+import { PlannerRadius } from '@/constants/theme';
+import type { AppTheme } from '@/constants/theme';
+import { useTheme } from '@/constants/theme-context';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -11,6 +14,8 @@ function toKey(y: number, m: number, d: number): string {
 
 /** 패키지 없이 쓰는 미니 월 달력. 과거 날짜는 비활성(D-Day는 미래만). */
 export function MiniCalendar({ value, onChange }: { value: string; onChange: (date: string) => void }) {
+  const theme = useTheme();
+  const styles = useMemo(() => makeStyles(theme), [theme]);
   const base = value ? new Date(`${value}T00:00:00`) : new Date();
   const [cursor, setCursor] = useState({ y: base.getFullYear(), m: base.getMonth() });
 
@@ -78,13 +83,14 @@ export function MiniCalendar({ value, onChange }: { value: string; onChange: (da
   );
 }
 
-const styles = StyleSheet.create({
+const makeStyles = (theme: AppTheme) =>
+  StyleSheet.create({
   cal: {
-    backgroundColor: Planner.paper,
+    backgroundColor: theme.paper,
     borderRadius: PlannerRadius.block,
     padding: 10,
     borderWidth: StyleSheet.hairlineWidth * 2,
-    borderColor: Planner.line,
+    borderColor: theme.line,
   },
   header: {
     flexDirection: 'row',
@@ -93,13 +99,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     marginBottom: 6,
   },
-  nav: { color: Planner.ink, fontSize: 22, fontWeight: '700', paddingHorizontal: 8 },
-  monthLabel: { color: Planner.ink, fontSize: 14, fontWeight: '700' },
+  nav: { color: theme.ink, fontSize: 22, fontWeight: '700', paddingHorizontal: 8 },
+  monthLabel: { color: theme.ink, fontSize: 14, fontWeight: '700' },
   weekRow: { flexDirection: 'row' },
   weekday: {
     flexBasis: '14.2857%',
     textAlign: 'center',
-    color: Planner.faint,
+    color: theme.faint,
     fontSize: 11,
     fontWeight: '600',
     marginBottom: 2,
@@ -118,8 +124,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  daySelected: { backgroundColor: Planner.accent },
-  dayText: { color: Planner.ink, fontSize: 13, fontWeight: '500' },
-  dayPast: { color: Planner.line },
-  daySelectedText: { color: Planner.onAccent, fontWeight: '700' },
+  daySelected: { backgroundColor: theme.accent },
+  dayText: { color: theme.ink, fontSize: 13, fontWeight: '500' },
+  dayPast: { color: theme.line },
+  daySelectedText: { color: theme.onAccent, fontWeight: '700' },
 });

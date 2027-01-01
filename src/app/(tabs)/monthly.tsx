@@ -1,8 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useMemo, useState, useSyncExternalStore } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/text';
 import { withAlpha } from '@/components/planner/mini-grid';
 import { PlannerCard } from '@/components/planner/planner-card';
 import { PlannerScreen } from '@/components/planner/planner-screen';
@@ -480,6 +481,7 @@ const makeStyles = (theme: AppTheme) =>
     openBtn: {
       marginTop: Spacing.one,
       backgroundColor: theme.accent,
+      ...theme.btnFx,
       borderRadius: PlannerRadius.md,
       paddingVertical: 14,
       alignItems: 'center',

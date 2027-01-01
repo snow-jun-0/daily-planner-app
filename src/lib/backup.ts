@@ -1,66 +1,62 @@
-// ---------- 데이터 백업/복원 (로컬 AsyncStorage ↔ Supabase) ----------
-// 앱을 지우거나 기기를 바꿔도 구글 로그인으로 데이터를 되살릴 수 있게 한다.
-// - 자동: 데이터 변경 시 디바운스로 업로드 / 새 설치 로그인 시 자동 복원
-// - 수동: 설정 화면의 '백업하기' '복원하기' 버튼
+// ---------- 데이터 백업/복원 (AsyncStorage ↔ 백업 파일) ----------
+// 계정·서버 없이, 백업 파일을 공유 시트로 내보내고(드라이브·카톡·내 파일 등) 골라서 불러온다.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { reloadAppAsync } from 'expo';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 
-import { getPrefs } from './settings';
+import { isBackupKey, parseBackup, serializeBackup, type BackupData } from './backup-file';
+import { todayKey } from './date';
+import { cancelDailyReflection, scheduleDailyReflection } from './notify';
+import { getNotifyDaily, getPrefs } from './settings';
 import { getItem, setItem } from './storage';
-import { supabase } from './supabase';
-
-const BACKUP_PREFIXES = [
-  'tasks:',
-  'events:',
-  'memo:',
-  'dday:',
-  'stats:',
-  'pomodoro:',
-  'settings:',
-  'timetable:',
-  'badges:',
-  'categories',
-  'templates',
-];
-
-async function collectKeys(): Promise<string[]> {
-  const all = await AsyncStorage.getAllKeys();
-  return all.filter((k) => BACKUP_PREFIXES.some((pfx) => k.startsWith(pfx)));
-}
-
-async function snapshot(): Promise<Record<string, string>> {
-  const keys = await collectKeys();
-  const pairs = await AsyncStorage.multiGet(keys);
-  const out: Record<string, string> = {};
-  for (const [k, v] of pairs) if (v != null) out[k] = v;
-  return out;
-}
-
-async function restore(data: Record<string, string>): Promise<void> {
-  const pairs = Object.entries(data);
-  if (pairs.length) await AsyncStorage.multiSet(pairs);
-}
-
-async function currentUserId(): Promise<string | null> {
-  const { data } = await supabase.auth.getSession();
-  return data.session?.user.id ?? null;
-}
-
-/** 클라우드에 백업 업로드. 로그인 안 됐거나 실패면 false. */
-export async function uploadBackup(): Promise<boolean> {
-  const uid = await currentUserId();
-  if (!uid) return false;
-  const data = await snapshot();
-  const { error } = await supabase
-    .from('user_backups')
-    .upsert({ user_id: uid, data, updated_at: new Date().toISOString() });
-  if (!error) await setItem(LAST_AT_KEY, Date.now());
-  return !error;
-}
+import { syncWidgets } from './widget-sync';
 
 const LAST_AT_KEY = 'backup:lastAt';
 
-/** 마지막 백업 성공 시각(epoch ms) — 백업 대상 키가 아님 */
+async function collectKeys(): Promise<string[]> {
+  return (await AsyncStorage.getAllKeys()).filter(isBackupKey);
+}
+
+/** 백업 파일을 만들어 공유 시트를 연다. 실제로 저장했는지는 OS가 알려주지 않는다. */
+export async function exportBackup(): Promise<void> {
+  const data: BackupData = {};
+  for (const [k, v] of await AsyncStorage.multiGet(await collectKeys())) if (v != null) data[k] = v;
+
+  const file = new File(Paths.cache, `daily-planner-backup-${todayKey()}.json`);
+  file.create({ overwrite: true });
+  file.write(serializeBackup(data, new Date()));
+  await Sharing.shareAsync(file.uri, {
+    mimeType: 'application/json',
+    dialogTitle: '백업 파일 저장',
+  });
+  await setItem(LAST_AT_KEY, Date.now());
+}
+
+/** 백업 파일을 고른다. 취소하면 null, 올바른 백업이 아니면 throw. */
+export async function pickBackup(): Promise<BackupData | null> {
+  // 파일 앱마다 .json의 MIME이 달라(text/plain, octet-stream 등) 형식은 내용으로 검사한다
+  const picked = await File.pickFileAsync({ mimeTypes: '*/*' });
+  if (picked.canceled) return null;
+  return parseBackup(await picked.result.text());
+}
+
+/** 이 기기의 기록을 백업으로 교체하고 앱을 다시 켠다 (화면에 남은 옛 기록이 덮어쓰지 않도록). */
+export async function restoreBackup(data: BackupData): Promise<void> {
+  const before = await collectKeys();
+  // 먼저 쓰고 나중에 지워야 중간에 실패해도 기록이 사라지지 않는다
+  await AsyncStorage.multiSet(Object.entries(data));
+  const extra = before.filter((k) => !(k in data));
+  if (extra.length) await AsyncStorage.multiRemove(extra);
+  await syncWidgets();
+  // 예약 알림은 기기에 걸려 있어 백업에 없다 — 복원한 설정대로 다시 건다
+  if (await getNotifyDaily()) await scheduleDailyReflection((await getPrefs()).dailyHour).catch(() => {});
+  else await cancelDailyReflection().catch(() => {});
+  await reloadAppAsync('백업 복원');
+}
+
+/** 마지막으로 백업 파일을 만든 시각(epoch ms) — 백업 대상 키가 아님 */
 export async function getLastBackupAt(): Promise<number | null> {
   return getItem<number>(LAST_AT_KEY);
 }
@@ -87,41 +83,4 @@ export async function backupCounts(): Promise<Record<string, number>> {
     ddays: count('dday:list'),
     timetableDays: keys.filter((k) => k.startsWith('timetable:')).length,
   };
-}
-
-/** 클라우드 백업을 받아 로컬에 복원. 백업 없으면 false. */
-export async function restoreFromCloud(): Promise<boolean> {
-  const uid = await currentUserId();
-  if (!uid) return false;
-  const { data, error } = await supabase
-    .from('user_backups')
-    .select('data')
-    .eq('user_id', uid)
-    .single();
-  if (error || !data?.data) return false;
-  await restore(data.data as Record<string, string>);
-  return true;
-}
-
-/** 새 설치(로컬에 할일·일정·D-day가 전혀 없을 때)면 클라우드에서 자동 복원 */
-export async function maybeRestoreOnLogin(): Promise<boolean> {
-  const keys = await collectKeys();
-  const hasData = keys.some(
-    (k) =>
-      k.startsWith('tasks:') ||
-      k.startsWith('events:') ||
-      k.startsWith('dday:') ||
-      k.startsWith('timetable:'),
-  );
-  if (hasData) return false;
-  return restoreFromCloud();
-}
-
-/** 데이터 변경 시 디바운스 자동 백업 (로그인 상태만, best-effort) */
-let autoTimer: ReturnType<typeof setTimeout> | null = null;
-export function scheduleAutoBackup(): void {
-  if (autoTimer) clearTimeout(autoTimer);
-  autoTimer = setTimeout(() => {
-    void getPrefs().then((p) => p.autoBackup && uploadBackup());
-  }, 4000);
 }

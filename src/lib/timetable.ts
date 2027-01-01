@@ -2,7 +2,6 @@
 // 하루 = 06:00 ~ 익일 02:00 (03~05시는 데드존). 10분 칸 120개.
 // 새벽 00~02시 기록은 '전날' 타임테이블에 속한다 (06시 기준으로 하루 구분).
 
-import { scheduleAutoBackup } from './backup';
 import { streakOf } from './date';
 import { getItem, getKeysWithPrefix, setItem } from './storage';
 
@@ -94,7 +93,6 @@ export async function loadTimetable(dateKey: string): Promise<DayTimetable> {
 
 export async function saveTimetable(dateKey: string, day: DayTimetable): Promise<void> {
   await setItem(`${TT_PREFIX}${dateKey}`, day);
-  scheduleAutoBackup();
 }
 
 const ttListeners = new Set<(dateKey: string) => void>();
@@ -150,7 +148,6 @@ export async function loadCategories(): Promise<Category[]> {
 
 export async function saveCategories(cats: Category[]): Promise<void> {
   await setItem(CAT_KEY, cats);
-  scheduleAutoBackup();
 }
 
 /** 연속 기록: 오늘(아직 비었으면 어제)부터 거꾸로 1칸 이상 채운 날 수 */
@@ -209,6 +206,19 @@ export const CATEGORY_COLORS = [
 /** 과목 색 팔레트 (J6) — base 외에는 Pro */
 export const PALETTES = {
   base: { name: '기본', colors: CATEGORY_COLORS },
+  // glass·diary·neon은 앱 테마와 짝. base와 같은 순서(파랑·초록·주황…)라 테마를 바꿔도 과목 색감이 유지된다
+  glass: {
+    name: '은은하게',
+    colors: ['#4C8CE6', '#3FA581', '#E8834A', '#7D6BE0', '#36A3B5', '#E2687A', '#DB942A', '#D06AAE'],
+  },
+  diary: {
+    name: '다이어리',
+    colors: ['#A9CDF5', '#B5DFC0', '#F9C9A3', '#CBB8F0', '#9EDCE0', '#F5A9AE', '#FAD98F', '#F8B8D4'],
+  },
+  neon: {
+    name: '네온',
+    colors: ['#5AA9FF', '#4CD6A0', '#FF9F5A', '#9D86FF', '#3FD0E0', '#FF7A8A', '#FFC24B', '#FF8AD0'],
+  },
   pastel: {
     name: '파스텔',
     colors: ['#9DB4F0', '#A8DCC0', '#C9B6F2', '#A8DDE8', '#F5D9A0', '#F2B3B3', '#F2B8D8', '#C9C9C9'],
@@ -231,6 +241,16 @@ export const PALETTES = {
   },
 } as const;
 export type PaletteId = keyof typeof PALETTES;
+
+/** 과목 색을 다른 팔레트의 같은 자리 색으로 바꾼다. 팔레트에 없는 색은 그대로 둔다 */
+export function recolorCategories(cats: Category[], to: PaletteId): Category[] {
+  const palettes = Object.values(PALETTES).map((p) => p.colors as readonly string[]);
+  return cats.map((c) => {
+    if (c.id === FOCUS_CATEGORY.id) return c;
+    const from = palettes.find((colors) => colors.includes(c.color));
+    return from ? { ...c, color: PALETTES[to].colors[from.indexOf(c.color)] } : c;
+  });
+}
 
 function newCatId(): string {
   return `cat-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -258,7 +278,6 @@ export async function loadTemplates(): Promise<PlanTemplate[]> {
 
 export async function saveTemplates(list: PlanTemplate[]): Promise<void> {
   await setItem(TPL_KEY, list);
-  scheduleAutoBackup();
 }
 
 export function templateFromDay(name: string, days: number[], day: DayTimetable): PlanTemplate {

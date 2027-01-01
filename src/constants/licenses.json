@@ -15,11 +15,6 @@
     "license": "MIT"
   },
   {
-    "name": "@supabase/supabase-js",
-    "version": "2.119.0",
-    "license": "MIT"
-  },
-  {
     "name": "expo",
     "version": "57.0.21",
     "license": "MIT"
@@ -37,6 +32,11 @@
   {
     "name": "expo-device",
     "version": "57.0.1",
+    "license": "MIT"
+  },
+  {
+    "name": "expo-file-system",
+    "version": "57.0.7",
     "license": "MIT"
   },
   {
@@ -115,11 +115,6 @@
     "license": "MIT"
   },
   {
-    "name": "expo-web-browser",
-    "version": "57.0.2",
-    "license": "MIT"
-  },
-  {
     "name": "react",
     "version": "19.2.3",
     "license": "MIT"
@@ -170,11 +165,6 @@
     "license": "MIT"
   },
   {
-    "name": "react-native-url-polyfill",
-    "version": "4.0.0",
-    "license": "MIT"
-  },
-  {
     "name": "react-native-view-shot",
     "version": "5.1.0",
     "license": "MIT"
@@ -188,5 +178,10 @@
     "name": "react-native-worklets",
     "version": "0.10.1",
     "license": "MIT"
+  },
+  {
+    "name": "Gaegu (개구 글꼴)",
+    "version": "-",
+    "license": "OFL-1.1"
   }
 ]

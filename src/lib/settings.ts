@@ -2,6 +2,8 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { getItem, setItem } from './storage';
 
+import type { AppThemeId } from '@/constants/theme';
+
 // v1 lib.ts의 설정 함수들을 AsyncStorage 버전으로 이식.
 export type NotifyMode = 'mute' | 'vibrate' | 'sound';
 export type TimetableRange = { startHour: number; endHour: number };
@@ -11,7 +13,10 @@ const K = {
   notifyDaily: 'settings:notifyDaily',
   notifyDailyLast: 'settings:notifyDailyLast',
   timetableRange: 'settings:timetableRange',
+  /** 예전 다크모드 스위치 — 앱 테마로 옮길 때만 읽는다 */
   darkMode: 'settings:darkMode',
+  appTheme: 'settings:appTheme',
+  appFont: 'settings:appFont',
 } as const;
 
 /** 뽀모도로 완료 등에 쓸 알림 방식. 기본값 'sound' (v1과 동일) */
@@ -47,12 +52,27 @@ export async function setTimetableRange(r: TimetableRange): Promise<void> {
   await setItem(K.timetableRange, r);
 }
 
-/** 다크모드 저장값. null = 미설정(시스템 설정을 따름) */
-export async function getDarkModeStored(): Promise<boolean | null> {
-  return (await getItem<boolean>(K.darkMode)) ?? null;
+const APP_THEMES: AppThemeId[] = ['clean', 'glass', 'diary', 'dark'];
+
+/** 고른 앱 테마. null = 고른 적 없음 */
+export async function getAppThemeStored(): Promise<AppThemeId | null> {
+  const v = await getItem<AppThemeId>(K.appTheme);
+  if (v && APP_THEMES.includes(v)) return v;
+  const oldDark = await getItem<boolean>(K.darkMode);
+  return oldDark == null ? null : oldDark ? 'dark' : 'clean';
 }
-export async function setDarkModeStored(v: boolean): Promise<void> {
-  await setItem(K.darkMode, v);
+export async function setAppThemeStored(id: AppThemeId): Promise<void> {
+  await setItem(K.appTheme, id);
+}
+
+/** 글씨체: 테마대로 / 기본 / 손글씨 */
+export type FontPref = 'theme' | 'basic' | 'hand';
+export async function getAppFontStored(): Promise<FontPref> {
+  const v = await getItem<FontPref>(K.appFont);
+  return v === 'basic' || v === 'hand' ? v : 'theme';
+}
+export async function setAppFontStored(f: FontPref): Promise<void> {
+  await setItem(K.appFont, f);
 }
 
 /** 화면 설정 묶음 (D5·E6·E7·H1). 새 설정은 여기에 필드만 추가한다. */
@@ -71,13 +91,12 @@ export type Prefs = {
   nagAlert: boolean;
   /** 저녁 회고 알림 시각(시) */
   dailyHour: number;
-  autoBackup: boolean;
   /** 색각 보조: 색만 / 색 + 라벨(블록 첫 칸에 과목 첫 글자) */
   a11yMode: 'color' | 'label';
   /** 요일별 하루 목표(시간), 월요일부터 */
   goalHours: number[];
   /** 과목 색 팔레트 (J6) */
-  palette: 'base' | 'pastel' | 'mono' | 'forest' | 'sunset' | 'candy';
+  palette: 'base' | 'glass' | 'diary' | 'neon' | 'pastel' | 'mono' | 'forest' | 'sunset' | 'candy';
 };
 
 export const DEFAULT_PREFS: Prefs = {
@@ -90,7 +109,6 @@ export const DEFAULT_PREFS: Prefs = {
   breakEndAlert: true,
   nagAlert: true,
   dailyHour: 21,
-  autoBackup: true,
   a11yMode: 'color',
   goalHours: [8, 8, 8, 8, 8, 4, 4],
   palette: 'base',
@@ -117,8 +135,10 @@ export async function resetAllData(): Promise<void> {
       k.startsWith('dday') ||
       k.startsWith('stats:') ||
       k.startsWith('timetable:') ||
+      k.startsWith('badges:') ||
       k === 'categories' ||
       k === 'templates' ||
+      k === 'routines' ||
       k.startsWith('settings:'),
   );
   if (mine.length) await AsyncStorage.multiRemove(mine);

@@ -1,10 +1,11 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/text';
 import { MiniGrid, withAlpha } from '@/components/planner/mini-grid';
 import type { AppTheme } from '@/constants/theme';
-import { PlannerRadius, PlannerType } from '@/constants/theme';
+import { PlannerRadius, PlannerType, subjectText } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
 import { getState } from '@/lib/pomodoro';
 import {
@@ -121,7 +122,7 @@ export function FocusSheet({
                       on && { borderColor: c.color, backgroundColor: withAlpha(c.color, 0.12) },
                     ]}>
                     <View style={[styles.dot, { backgroundColor: c.color }]} />
-                    <Text style={[styles.chipText, on && { color: c.color }]}>{c.name}</Text>
+                    <Text style={[styles.chipText, on && { color: subjectText(theme, c.color) }]}>{c.name}</Text>
                   </Pressable>
                 );
               })}
@@ -183,7 +184,7 @@ const makeStyles = (theme: AppTheme) =>
   StyleSheet.create({
     backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
     sheet: {
-      backgroundColor: theme.card,
+      backgroundColor: theme.sheet,
       borderTopLeftRadius: PlannerRadius.lg,
       borderTopRightRadius: PlannerRadius.lg,
       padding: 20,
@@ -238,6 +239,7 @@ const makeStyles = (theme: AppTheme) =>
     modeSub: { ...PlannerType.caption, color: theme.textSecondary },
     startBtn: {
       backgroundColor: theme.accent,
+      ...theme.btnFx,
       borderRadius: PlannerRadius.md,
       paddingVertical: 15,
       alignItems: 'center',

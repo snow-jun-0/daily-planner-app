@@ -1,14 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Text } from '@/components/ui/text';
 import { withAlpha } from '@/components/planner/mini-grid';
 import { ProBar } from '@/components/planner/pro-lock';
-import { SubHeader } from '@/components/planner/settings-ui';
+import { Segmented, SubHeader } from '@/components/planner/settings-ui';
+import { ThemePicker } from '@/components/planner/theme-picker';
 import type { AppTheme } from '@/constants/theme';
 import { PlannerRadius, PlannerType, Spacing } from '@/constants/theme';
-import { useTheme } from '@/constants/theme-context';
+import { useTheme, useThemeControl } from '@/constants/theme-context';
 import { usePrefs } from '@/hooks/use-prefs';
 import { usePro } from '@/lib/pro';
 import {
@@ -19,12 +21,13 @@ import {
   type PaletteId,
 } from '@/lib/timetable';
 
-/** J6 — 테마: 과목 색 팔레트 (기본 외 Pro) */
+/** J6 — 테마: 앱 테마 · 글씨체 · 과목 색 팔레트 */
 export default function ThemeScreen() {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const [prefs, updatePrefs] = usePrefs();
   const { isPro } = usePro();
+  const { fontPref, setFontPref } = useThemeControl();
   /** 잠긴 팔레트를 눌렀을 때 미리보기만 */
   const [preview, setPreview] = useState<PaletteId | null>(null);
 
@@ -50,7 +53,26 @@ export default function ThemeScreen() {
     <SafeAreaView style={styles.root} edges={['top']}>
       <SubHeader title="테마" />
       <ScrollView contentContainerStyle={styles.content}>
-        <Text style={styles.label}>과목 색 팔레트</Text>
+        <Text style={styles.label}>앱 테마</Text>
+        <ThemePicker
+          onPicked={(palette) => {
+            setPreview(null);
+            updatePrefs({ palette });
+          }}
+        />
+
+        <Text style={[styles.label, styles.section]}>글씨체</Text>
+        <Segmented
+          options={[
+            { key: 'theme', label: '테마대로' },
+            { key: 'basic', label: '기본' },
+            { key: 'hand', label: '손글씨' },
+          ]}
+          value={fontPref}
+          onChange={setFontPref}
+        />
+
+        <Text style={[styles.label, styles.section]}>과목 색 팔레트</Text>
         <View style={styles.grid}>
           {(Object.keys(PALETTES) as PaletteId[]).map((id) => {
             const on = (preview ?? prefs.palette) === id;
@@ -116,9 +138,10 @@ export default function ThemeScreen() {
 
 const makeStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    root: { flex: 1, backgroundColor: theme.paper },
+    root: { flex: 1, backgroundColor: theme.screen },
     content: { padding: Spacing.three, gap: Spacing.three, paddingBottom: Spacing.six },
     label: { ...PlannerType.labelStrong, color: theme.ink },
+    section: { marginTop: Spacing.two },
     caption: { ...PlannerType.caption, color: theme.textSecondary },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
     palette: {

@@ -2,10 +2,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import type { ComponentProps, ReactNode } from 'react';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Switch, View } from 'react-native';
 
+import { Text } from '@/components/ui/text';
 import type { AppTheme } from '@/constants/theme';
-import { PlannerRadius, PlannerShadow, PlannerType, Spacing } from '@/constants/theme';
+import { PlannerRadius, PlannerType, Spacing } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -90,7 +91,7 @@ export function Toggle({ value, onChange }: { value: boolean; onChange: (v: bool
       value={value}
       onValueChange={onChange}
       trackColor={{ false: theme.line, true: theme.accent }}
-      thumbColor={theme.card}
+      thumbColor={theme.sheet}
       ios_backgroundColor={theme.line}
     />
   );
@@ -139,7 +140,7 @@ const makeStyles = (theme: AppTheme) =>
       backgroundColor: theme.card,
       borderRadius: PlannerRadius.card,
       paddingHorizontal: Spacing.three,
-      ...PlannerShadow,
+      ...theme.cardFx,
     },
     divider: { height: 1, backgroundColor: theme.line },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 14 },
@@ -155,7 +156,7 @@ const makeStyles = (theme: AppTheme) =>
       padding: 3,
     },
     segment: { flex: 1, alignItems: 'center', paddingVertical: 8, borderRadius: PlannerRadius.sm },
-    segmentOn: { backgroundColor: theme.accent },
+    segmentOn: { backgroundColor: theme.accent, ...theme.btnFx },
     segmentText: { ...PlannerType.labelStrong, color: theme.textSecondary },
     segmentTextOn: { color: theme.onAccent },
   });

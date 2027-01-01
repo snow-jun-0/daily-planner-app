@@ -2,8 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
-import { BackHandler, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Modal, Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/text';
 import { FocusSheet } from '@/components/planner/focus-sheet';
 import { liveFillAt, MiniGrid } from '@/components/planner/mini-grid';
 import { OverrunWarning } from '@/components/planner/overrun-warning';
@@ -178,9 +179,9 @@ export default function TimerScreen() {
           <Ionicons
             name={focusMode ? 'lock-open-outline' : 'lock-closed-outline'}
             size={14}
-            color={focusMode ? theme.accent : theme.faint}
+            color={focusMode ? theme.ink : theme.faint}
           />
-          <Text style={[styles.lockBtnText, focusMode ? { color: theme.accent } : null]}>
+          <Text style={[styles.lockBtnText, focusMode ? { color: theme.ink } : null]}>
             {focusMode ? '집중 해제' : '화면 잠금'}
           </Text>
           </Pressable>
@@ -207,7 +208,7 @@ export default function TimerScreen() {
       <Modal visible={alarming && !isOverrun} transparent animationType="fade" onRequestClose={pomodoro.stopAlarm}>
         <View style={styles.alarmBackdrop}>
           <View style={styles.alarmPopup}>
-            <Ionicons name="alarm" size={44} color={theme.accent} />
+            <Ionicons name="alarm" size={44} color={theme.ink} />
             <Text style={styles.alarmPopupTitle}>시간 종료!</Text>
             <Text style={styles.alarmPopupSub}>
               {phase === 'focus' ? '집중할 시간이에요' : '잠깐 쉬어가요'}
@@ -226,7 +227,7 @@ export default function TimerScreen() {
         editable={phase === 'focus' && status !== 'overrun'}
         onChangeMinutes={(m) => void pomodoro.setFocusMinutes(m)}
         maxMinutes={60}
-        pieColor={theme.red}>
+        pieColor={theme.dial}>
         <Text style={[styles.timeText, isOverrun ? { color: theme.red } : null]}>
           {isOverrun ? `+${formatClock(overrunMs)}` : formatClock(remainingMs)}
         </Text>
@@ -402,7 +403,7 @@ const makeStyles = (theme: AppTheme) =>
       padding: Spacing.four,
     },
     alarmPopup: {
-      backgroundColor: theme.card,
+      backgroundColor: theme.sheet,
       borderRadius: PlannerRadius.card,
       paddingVertical: Spacing.five,
       paddingHorizontal: Spacing.five,
@@ -423,6 +424,7 @@ const makeStyles = (theme: AppTheme) =>
     },
     alarmStopBig: {
       backgroundColor: theme.accent,
+      ...theme.btnFx,
       borderRadius: PlannerRadius.chip,
       paddingVertical: Spacing.three,
       paddingHorizontal: Spacing.five,
@@ -526,6 +528,7 @@ const makeStyles = (theme: AppTheme) =>
     width: 76,
     height: 76,
     backgroundColor: theme.accent,
+    ...theme.btnFx,
     borderWidth: 0,
   },
   controlBtnPressed: {
@@ -565,6 +568,7 @@ const makeStyles = (theme: AppTheme) =>
   },
   dotFilled: {
     backgroundColor: theme.accent,
+    ...theme.btnFx,
     borderColor: theme.accent,
   },
   sessionCount: {

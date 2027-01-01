@@ -2,22 +2,27 @@ import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
-import { PanResponder, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Animated, { cubicBezier, useReducedMotion } from 'react-native-reanimated';
 
+import { Text } from '@/components/ui/text';
 import { NewCategorySheet } from '@/components/planner/category-form';
 import { CircularProgress } from '@/components/planner/circular-progress';
 import { EventSheet, eventColor } from '@/components/planner/event-sheet';
 import { FocusSheet, type PlanBlock } from '@/components/planner/focus-sheet';
 import { PlanSheet } from '@/components/planner/plan-sheet';
+import { RoutineBoard, routineColor, routineColors } from '@/components/planner/routine-board';
+import { RoutineSheet } from '@/components/planner/routine-sheet';
 import { WeekGrid } from '@/components/planner/week-grid';
-import { cellColor, LiveFillBlocks, liveFillAt, withAlpha } from '@/components/planner/mini-grid';
+import { cellBorder, cellColor, LiveFillBlocks, liveFillAt, withAlpha } from '@/components/planner/mini-grid';
 import type { AppTheme } from '@/constants/theme';
-import { PlannerRadius, PlannerShadow, PlannerType } from '@/constants/theme';
+import { PlannerRadius, PlannerType, subjectText } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
 import { useNow } from '@/hooks/use-now';
 import { usePrefs } from '@/hooks/use-prefs';
 import type { Event } from '@/lib/events';
+import { blocksForDay, DAY_END, type Routine, type RoutineSlot } from '@/lib/routine-layout';
+import { loadRoutines, saveRoutines } from '@/lib/routines';
 import { startFocus } from '@/lib/pomodoro';
 import {
   achievementRate,
@@ -40,6 +45,7 @@ import {
   ROWS,
   START_HOUR,
   subscribeTimetable,
+  timetableDateKey,
   totalActualMin,
   totalPlannedMin,
   updateTimetable,
@@ -73,6 +79,15 @@ function hourLabel(row: number): string {
 function toGridMin(m: number): number {
   return (m < START_HOUR * 60 ? m + 1440 : m) - START_HOUR * 60;
 }
+
+/** 'YYYY-MM-DD' → 요일 (월요일=0) */
+function weekdayOf(dateKey: string): number {
+  const [y, m, d] = dateKey.split('-').map(Number);
+  return (new Date(y, m - 1, d).getDay() + 6) % 7;
+}
+
+const MODES = { day: '일', week: '주', routine: '시간표' } as const;
+type Mode = keyof typeof MODES;
 
 type Props = {
   dateKey: string;
@@ -111,7 +126,12 @@ export function TimetableGrid({
   /** 사용자가 탭으로 레인을 접었다/폈다 한 값 — 없으면 설정의 기본 상태 */
   const [laneToggled, setLaneToggled] = useState<boolean | null>(null);
   const laneOpen = laneToggled ?? prefs.laneMode === 'open';
-  const [mode, setMode] = useState<'day' | 'week'>('day');
+  const [mode, setMode] = useState<Mode>('day');
+  const [routines, setRoutines] = useState<Routine[]>([]);
+  /** 시간표 시트: null=닫힘, routine이 없으면 새로 추가 */
+  const [routineSheet, setRoutineSheet] = useState<{ routine?: Routine; slot: RoutineSlot } | null>(
+    null,
+  );
   /** 일정 시트: undefined=닫힘, null=새 일정, Event=상세/수정 */
   const [evSheet, setEvSheet] = useState<Event | null | undefined>(undefined);
 
@@ -184,8 +204,7 @@ export function TimetableGrid({
   const goalWasMet = useRef<boolean | null>(null);
   const goalMet = (() => {
     if (!isToday || !day) return null;
-    const [y, m, d] = dateKey.split('-').map(Number);
-    const h = prefs.goalHours[(new Date(y, m - 1, d).getDay() + 6) % 7] ?? 0;
+    const h = prefs.goalHours[weekdayOf(dateKey)] ?? 0;
     return h > 0 && totalActualMin(day) >= h * 60;
   })();
   useEffect(() => {
@@ -205,6 +224,7 @@ export function TimetableGrid({
     useCallback(() => {
       void loadStreakStats().then(setStreak);
       void loadTemplates().then(setTemplates);
+      void loadRoutines().then(setRoutines);
       void loadCategories().then((c) => {
         setCats(c);
         setCatsLoaded(true);
@@ -331,13 +351,15 @@ export function TimetableGrid({
 
   const modeToggle = (
     <View style={styles.toggle}>
-      {(['day', 'week'] as const).map((m) => (
+      {(Object.keys(MODES) as Mode[]).map((m) => (
         <Pressable
           key={m}
           onPress={() => setMode(m)}
+          accessibilityRole="tab"
+          accessibilityState={{ selected: mode === m }}
           style={[styles.toggleItem, mode === m && styles.toggleItemOn]}>
           <Text style={[styles.toggleText, mode === m && styles.toggleTextOn]}>
-            {m === 'day' ? '일' : '주'}
+            {MODES[m]}
           </Text>
         </Pressable>
       ))}
@@ -349,8 +371,8 @@ export function TimetableGrid({
       <View style={styles.card}>
         <View style={styles.titleRow}>
           <Text style={styles.sectionTitle}>타임테이블</Text>
-          {modeToggle}
         </View>
+        {modeToggle}
         <WeekGrid
           dateKey={dateKey}
           cats={cats}
@@ -359,6 +381,60 @@ export function TimetableGrid({
             onSelectDate?.(k);
           }}
         />
+      </View>
+    );
+  }
+
+  function commitRoutines(next: Routine[]) {
+    setRoutines(next);
+    void saveRoutines(next);
+    setRoutineSheet(null);
+  }
+  const newRoutine = (d: number, start: number) =>
+    setRoutineSheet({ slot: { days: [d], start, end: Math.min(DAY_END, start + 60) } });
+  const routineSheetNode = routineSheet ? (
+    <RoutineSheet
+      routine={routineSheet.routine}
+      defaultSlot={routineSheet.slot}
+      defaultColor={routines.length % routineColors(theme).length}
+      onClose={() => setRoutineSheet(null)}
+      onSave={(r) =>
+        commitRoutines(
+          routines.some((x) => x.id === r.id)
+            ? routines.map((x) => (x.id === r.id ? r : x))
+            : [...routines, r],
+        )
+      }
+      onDelete={() => commitRoutines(routines.filter((x) => x.id !== routineSheet.routine?.id))}
+    />
+  ) : null;
+
+  if (mode === 'routine') {
+    const t = new Date(now);
+    const clock = t.getHours() * 60 + t.getMinutes();
+    const today = weekdayOf(timetableDateKey());
+    return (
+      <View style={styles.card}>
+        <View style={styles.titleRow}>
+          <Text style={styles.sectionTitle}>타임테이블</Text>
+          <Pressable style={styles.addPlan} onPress={() => newRoutine(today, 9 * 60)} hitSlop={6}>
+            <Text style={styles.addPlanText}>+ 추가</Text>
+          </Pressable>
+        </View>
+        {modeToggle}
+        <Text style={styles.hint}>
+          {routines.length
+            ? `오늘 ${blocksForDay(routines, today).length}개 · 빈 곳을 누르면 추가, 칸을 누르면 수정`
+            : '수업·알바·운동·할 일처럼 매주 반복되는 걸 넣어요. 빈 곳을 눌러 보세요.'}
+        </Text>
+        <RoutineBoard
+          routines={routines}
+          today={today}
+          nowMin={clock < START_HOUR * 60 ? clock + 1440 : clock}
+          onPressRoutine={(routine) => setRoutineSheet({ routine, slot: routine.slots[0] })}
+          onPressEmpty={newRoutine}
+        />
+        {routineSheetNode}
       </View>
     );
   }
@@ -391,8 +467,7 @@ export function TimetableGrid({
   const nowRow = nowIdx >= 0 ? Math.floor(nowIdx / COLS) : -1;
 
   const live = liveAll?.dateKey === dateKey && !day.cells[liveAll.idx]?.actual ? liveAll : null;
-  const [yy, mm, dd] = dateKey.split('-').map(Number);
-  const weekday = (new Date(yy, mm - 1, dd).getDay() + 6) % 7; // 월요일=0
+  const weekday = weekdayOf(dateKey);
   const goalH = prefs.goalHours[weekday] ?? 0;
   // I5: 계획이 빈 날이면 그 요일 템플릿 적용을 제안
   const suggestTpl = plannedMin
@@ -409,7 +484,29 @@ export function TimetableGrid({
   }
 
   // 일정 레인: 격자 범위로 자른 일정들 + 일정이 걸친 칸
-  const lane = (prefs.laneMode === 'hidden' ? [] : events)
+  // 매주 반복되는 시간표를 먼저 깔고, 그날만의 일정이 겹치면 위에 온다
+  const lane = (
+    prefs.laneMode === 'hidden'
+      ? []
+      : [
+          ...blocksForDay(routines, weekday).map((b) => ({
+            key: b.key,
+            title: b.routine.title,
+            start: b.start,
+            end: b.end,
+            color: routineColor(theme, b.routine.color),
+            open: () => setRoutineSheet({ routine: b.routine, slot: b.routine.slots[0] }),
+          })),
+          ...events.map((e) => ({
+            key: e.id,
+            title: e.title,
+            start: e.start,
+            end: e.end,
+            color: eventColor(theme, e.color),
+            open: () => setEvSheet(e),
+          })),
+        ]
+  )
     .map((e) => ({
       ...e,
       top: Math.max(0, toGridMin(e.start)),
@@ -514,9 +611,9 @@ export function TimetableGrid({
           <Pressable style={styles.addPlan} onPress={openNewPlan} hitSlop={6}>
             <Text style={styles.addPlanText}>+ 계획</Text>
           </Pressable>
-          {modeToggle}
         </View>
       </View>
+      {modeToggle}
 
       <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.catRow}>
         {cats.map((c) => {
@@ -533,7 +630,7 @@ export function TimetableGrid({
                 on && { borderColor: c.color, backgroundColor: withAlpha(c.color, 0.12) },
               ]}>
               <View style={[styles.dot, { backgroundColor: c.color }]} />
-              <Text style={[styles.catName, on && { color: c.color }]}>{c.name}</Text>
+              <Text style={[styles.catName, on && { color: subjectText(theme, c.color) }]}>{c.name}</Text>
             </Pressable>
           );
         })}
@@ -615,18 +712,18 @@ export function TimetableGrid({
             onPress={() => setLaneToggled(!laneOpen)}
             accessibilityLabel={laneOpen ? '일정 레인 접기' : '일정 레인 펼치기'}>
             {lane.map((e) => {
-              const c = eventColor(theme, e.color);
+              const c = e.color;
               return (
                 <Pressable
-                  key={e.id}
+                  key={e.key}
                   disabled={!laneOpen}
-                  onPress={() => setEvSheet(events.find((x) => x.id === e.id))}
+                  onPress={e.open}
                   accessibilityLabel={`일정 ${e.title}`}
                   style={[
                     styles.laneItem,
                     {
                       top: (e.top / 60) * CELL_H,
-                      height: ((e.bottom - e.top) / 60) * CELL_H - 2,
+                      height: Math.max(14, ((e.bottom - e.top) / 60) * CELL_H - 2),
                       borderLeftColor: c,
                       backgroundColor: withAlpha(c, 0.18),
                     },
@@ -665,6 +762,7 @@ export function TimetableGrid({
                           !sub && eventCell.has(idx)
                             ? theme.line
                             : cellColor(day.cells[idx] ?? {}, catMap, theme),
+                        borderColor: cellBorder(day.cells[idx] ?? {}, catMap),
                       },
                     ]}>
                     {live?.idx === idx ? <LiveFillBlocks live={live} /> : null}
@@ -674,8 +772,10 @@ export function TimetableGrid({
                           styles.cellLabel,
                           {
                             color: day.cells[idx]?.actual
-                              ? theme.card
-                              : (catMap[sub!]?.color ?? FOCUS_CATEGORY.color),
+                              ? theme.pastel
+                                ? theme.ink
+                                : theme.sheet
+                              : subjectText(theme, catMap[sub!]?.color ?? FOCUS_CATEGORY.color),
                           },
                         ]}>
                         {label}
@@ -778,6 +878,8 @@ export function TimetableGrid({
         />
       ) : null}
 
+      {routineSheetNode}
+
       {editing ? (
         <PlanSheet
           cats={cats}
@@ -806,7 +908,7 @@ const makeStyles = (theme: AppTheme) =>
       borderRadius: PlannerRadius.card,
       padding: 16,
       gap: 12,
-      ...PlannerShadow,
+      ...theme.cardFx,
     },
     totalRow: { flexDirection: 'row', alignItems: 'center', gap: 14 },
     ringText: { ...PlannerType.labelStrong, color: theme.ink },
@@ -868,7 +970,7 @@ const makeStyles = (theme: AppTheme) =>
       borderRadius: PlannerRadius.sm,
       backgroundColor: theme.surface,
     },
-    toggleItem: { paddingVertical: 4, paddingHorizontal: 12, borderRadius: 6 },
+    toggleItem: { flex: 1, alignItems: 'center', paddingVertical: 6, borderRadius: 6 },
     toggleItemOn: { backgroundColor: theme.card },
     toggleText: { ...PlannerType.labelStrong, color: theme.textTertiary },
     toggleTextOn: { color: theme.ink },
@@ -899,7 +1001,7 @@ const makeStyles = (theme: AppTheme) =>
       paddingLeft: 4,
       justifyContent: 'center',
     },
-    laneText: { ...PlannerType.caption, fontSize: 11, color: theme.ink },
+    laneText: { ...PlannerType.caption, fontSize: 11, lineHeight: 14, color: theme.ink },
     gridWrap: { flexDirection: 'row' },
     axis: { width: 26 },
     axisCell: { height: CELL_H, justifyContent: 'center', alignItems: 'flex-end', paddingRight: 6 },
@@ -907,7 +1009,8 @@ const makeStyles = (theme: AppTheme) =>
     axisTextNow: { color: theme.red, fontWeight: '700' },
     grid: { flex: 1, position: 'relative' },
     gridRow: { flexDirection: 'row', height: CELL_H },
-    cell: { flex: 1, borderWidth: 0.5, borderColor: theme.line },
+    // 간격은 margin으로 — 드래그 좌표는 '전체 폭 ÷ 6칸'으로 계산하므로 gap을 쓰면 어긋난다
+    cell: { flex: 1, margin: 1, borderRadius: 4, borderWidth: 1, overflow: 'hidden' },
     // 칠하기/지우기는 자주 하는 동작 → 거의 티 안 나게 짧게
     cellFade: { transitionProperty: 'backgroundColor', transitionDuration: 120 },
     nowLine: { position: 'absolute', left: 0, right: 0, height: 2, backgroundColor: theme.red },
@@ -918,6 +1021,7 @@ const makeStyles = (theme: AppTheme) =>
     focusBtn: {
       marginTop: 4,
       backgroundColor: theme.accent,
+      ...theme.btnFx,
       borderRadius: PlannerRadius.md,
       paddingVertical: 13,
       alignItems: 'center',
@@ -950,6 +1054,7 @@ const makeStyles = (theme: AppTheme) =>
     onboardPrimary: {
       flex: 1,
       backgroundColor: theme.accent,
+      ...theme.btnFx,
       borderRadius: PlannerRadius.md,
       paddingVertical: 12,
       alignItems: 'center',
@@ -959,7 +1064,7 @@ const makeStyles = (theme: AppTheme) =>
     cellLabel: {
       ...PlannerType.caption,
       fontSize: 10,
-      lineHeight: CELL_H - 2,
+      lineHeight: CELL_H - 4,
       fontWeight: '700',
       textAlign: 'center',
     },

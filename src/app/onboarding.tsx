@@ -1,21 +1,23 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Text, TextInput } from '@/components/ui/text';
 import { MiniGrid, withAlpha } from '@/components/planner/mini-grid';
+import { THEME_PALETTE, ThemePicker } from '@/components/planner/theme-picker';
 import { TimeTimerDial } from '@/components/planner/time-timer-dial';
 import type { AppTheme } from '@/constants/theme';
-import { PlannerRadius, PlannerSerif, PlannerShadow, PlannerType, Spacing } from '@/constants/theme';
-import { useTheme } from '@/constants/theme-context';
+import { PlannerRadius, PlannerSerif, PlannerType, Spacing, subjectText } from '@/constants/theme';
+import { useTheme, useThemeControl } from '@/constants/theme-context';
 import { setOnboarded } from '@/lib/settings';
 import {
-  CATEGORY_COLORS,
   CELL_COUNT,
   COLS,
   createCategory,
   FOCUS_CATEGORY,
+  PALETTES,
   saveCategories,
   type Category,
   type Cell,
@@ -29,6 +31,11 @@ const SLIDES = [
   { title: '일정과 공부를 한 화면에', body: '오늘만의 일정은 왼쪽 레인에, 공부는 색칠 칸에.\n빈 시간이 바로 보여요.' },
   { title: 'TOTAL TIME이 쌓여요', body: '실제로 채운 칸만 합산해요.\n과목별 시간과 달성률도 한눈에.' },
 ];
+
+/** 소개 → 테마 고르기 → 과목 고르기 → 시작 */
+const THEME_STEP = SLIDES.length;
+const PICK_STEP = THEME_STEP + 1;
+const START_STEP = PICK_STEP + 1;
 
 const PICKS = ['수학', '영어', '전공', '코딩', '독서', '운동', '자격증', '기타'];
 
@@ -48,13 +55,15 @@ function sampleDay(rows: Record<number, ('a' | 'p' | null)[]>, subjects: Subject
 export default function OnboardingScreen() {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
+  const { appTheme } = useThemeControl();
   const [step, setStep] = useState(0);
   const [picked, setPicked] = useState<string[]>(['수학', '영어', '전공']);
   const [custom, setCustom] = useState<string[]>([]);
   const [draft, setDraft] = useState('');
 
   const names = [...PICKS, ...custom];
-  const colorOf = (name: string) => CATEGORY_COLORS[names.indexOf(name) % CATEGORY_COLORS.length];
+  const palette = PALETTES[THEME_PALETTE[appTheme]].colors;
+  const colorOf = (name: string) => palette[names.indexOf(name) % palette.length];
   // 예시 칠하기용 가짜 카테고리 (선택 과목 → 없으면 기본 팔레트)
   const demoCats: Category[] = (picked.length ? picked : PICKS.slice(0, 3)).map((n) => ({
     id: n,
@@ -71,10 +80,10 @@ export default function OnboardingScreen() {
     router.replace('/');
   }
 
-  const skip = () => setStep(SLIDES.length);
+  const skip = () => setStep(THEME_STEP);
 
   // ── C7: 시작 ──
-  if (step === SLIDES.length + 1) {
+  if (step === START_STEP) {
     return (
       <SafeAreaView style={[styles.root, styles.dark]}>
         <View style={styles.center}>
@@ -82,7 +91,7 @@ export default function OnboardingScreen() {
             <Ionicons name="grid" size={34} color={theme.onAccent} />
           </View>
           <Text style={[styles.title, { color: theme.paper }]}>준비 끝!{'\n'}첫 칸을 채워 볼까요?</Text>
-          <Text style={[styles.body, { color: theme.textTertiary }]}>
+          <Text style={[styles.body, { color: theme.paper, opacity: 0.7 }]}>
             계정 없이 바로 쓸 수 있어요.{'\n'}기록은 이 기기에 저장돼요.
           </Text>
         </View>
@@ -96,11 +105,11 @@ export default function OnboardingScreen() {
   }
 
   // ── C6: 과목 고르기 ──
-  if (step === SLIDES.length) {
+  if (step === PICK_STEP) {
     return (
       <SafeAreaView style={styles.root}>
         <View style={styles.topBar}>
-          <Pressable onPress={() => setStep(SLIDES.length + 1)} hitSlop={10}>
+          <Pressable onPress={() => setStep(START_STEP)} hitSlop={10}>
             <Text style={styles.caption}>건너뛰기</Text>
           </Pressable>
         </View>
@@ -117,8 +126,8 @@ export default function OnboardingScreen() {
                   onPress={() => setPicked((p) => (on ? p.filter((x) => x !== n) : [...p, n]))}
                   style={[styles.chip, on && { borderColor: c, backgroundColor: withAlpha(c, 0.12) }]}>
                   <View style={[styles.dot, { backgroundColor: c }]} />
-                  <Text style={[styles.label, on && { color: c }]}>{n}</Text>
-                  {on ? <Ionicons name="checkmark" size={14} color={c} /> : null}
+                  <Text style={[styles.label, on && { color: subjectText(theme, c) }]}>{n}</Text>
+                  {on ? <Ionicons name="checkmark" size={14} color={subjectText(theme, c)} /> : null}
                 </Pressable>
               );
             })}
@@ -160,7 +169,26 @@ export default function OnboardingScreen() {
         </View>
         <View style={styles.bottom}>
           <Text style={[styles.caption, styles.centerText]}>{picked.length}개 선택됨</Text>
-          <Pressable style={styles.primary} onPress={() => setStep(SLIDES.length + 1)}>
+          <Pressable style={styles.primary} onPress={() => setStep(START_STEP)}>
+            <Text style={styles.primaryText}>다음</Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  // ── 테마 고르기 ──
+  if (step === THEME_STEP) {
+    return (
+      <SafeAreaView style={styles.root}>
+        <View style={styles.topBar} />
+        <ScrollView style={styles.themeScroll} contentContainerStyle={styles.themeWrap}>
+          <Text style={[styles.title, styles.left]}>어떤 분위기로{'\n'}채워 볼까요?</Text>
+          <Text style={styles.caption}>글씨체와 색이 함께 바뀌어요. 설정에서 언제든 바꿀 수 있어요.</Text>
+          <ThemePicker />
+        </ScrollView>
+        <View style={styles.bottom}>
+          <Pressable style={styles.primary} onPress={() => setStep(PICK_STEP)}>
             <Text style={styles.primaryText}>다음</Text>
           </Pressable>
         </View>
@@ -192,7 +220,7 @@ export default function OnboardingScreen() {
               />
             ) : step === 1 ? (
               <View style={{ alignItems: 'center', gap: 10 }}>
-                <TimeTimerDial size={130} minutes={25} remainingRatio={0.7} editable={false} pieColor={theme.red} />
+                <TimeTimerDial size={130} minutes={25} remainingRatio={0.7} editable={false} pieColor={theme.dial} />
                 <MiniGrid
                   day={sampleDay({ 8: ['a', 'a', 'p', 'p', 'p', 'p'] }, demoIds)}
                   catMap={demoMap}
@@ -244,7 +272,7 @@ export default function OnboardingScreen() {
 
 const makeStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    root: { flex: 1, backgroundColor: theme.paper, paddingHorizontal: Spacing.four },
+    root: { flex: 1, backgroundColor: theme.screen, paddingHorizontal: Spacing.four },
     dark: { backgroundColor: theme.ink },
     topBar: { alignItems: 'flex-end', paddingVertical: Spacing.three },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
@@ -264,7 +292,7 @@ const makeStyles = (theme: AppTheme) =>
       padding: 14,
       borderRadius: PlannerRadius.card,
       backgroundColor: theme.card,
-      ...PlannerShadow,
+      ...theme.cardFx,
     },
     title: {
       fontFamily: PlannerSerif,
@@ -288,10 +316,13 @@ const makeStyles = (theme: AppTheme) =>
       paddingVertical: 16,
       borderRadius: PlannerRadius.md,
       backgroundColor: theme.accent,
+      ...theme.btnFx,
       alignItems: 'center',
     },
     primaryText: { ...PlannerType.bodyMedium, fontWeight: '700', color: theme.onAccent },
     pickWrap: { flex: 1, gap: 12 },
+    themeScroll: { flex: 1 },
+    themeWrap: { gap: 12, paddingBottom: Spacing.three },
     chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 8 },
     chip: {
       flexDirection: 'row',
@@ -312,7 +343,7 @@ const makeStyles = (theme: AppTheme) =>
       gap: 10,
       borderRadius: PlannerRadius.card,
       backgroundColor: theme.card,
-      ...PlannerShadow,
+      ...theme.cardFx,
     },
     appIcon: {
       width: 72,

@@ -1,16 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useMemo, useState } from 'react';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import {
-  KeyboardAvoidingView,
-  Modal,
-  Pressable,
-  StyleSheet,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
+import { KeyboardAvoidingView, Modal, Pressable, StyleSheet, View } from 'react-native';
 
+import { Text, TextInput } from '@/components/ui/text';
 import { makeStyles as sheetStyles, TimeField } from '@/components/planner/plan-sheet';
 import type { AppTheme } from '@/constants/theme';
 import { PlannerRadius, PlannerType } from '@/constants/theme';

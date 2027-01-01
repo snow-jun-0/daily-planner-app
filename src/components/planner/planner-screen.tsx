@@ -37,7 +37,7 @@ const makeStyles = (theme: AppTheme) =>
   StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: theme.paper,
+    backgroundColor: theme.screen,
     alignItems: 'center',
   },
   safeArea: {

@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Text, TextInput } from '@/components/ui/text';
 import { PlannerCard } from '@/components/planner/planner-card';
 import { PlannerScreen } from '@/components/planner/planner-screen';
-import { PlannerRadius, PlannerSerif, PlannerShadow, PlannerType, Spacing } from '@/constants/theme';
+import { PlannerRadius, PlannerSerif, PlannerType, Spacing } from '@/constants/theme';
 import type { AppTheme } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
 import { formatDisplayDate, todayKey } from '@/lib/date';
@@ -157,6 +158,7 @@ const makeStyles = (theme: AppTheme) =>
     height: 44,
     borderRadius: 22,
     backgroundColor: theme.accent,
+    ...theme.btnFx,
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -197,7 +199,7 @@ const makeStyles = (theme: AppTheme) =>
     borderRadius: PlannerRadius.block,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two + 2,
-    ...PlannerShadow,
+    ...theme.cardFx,
   },
   searchInput: {
     flex: 1,
@@ -224,6 +226,7 @@ const makeStyles = (theme: AppTheme) =>
   },
   chipSelected: {
     backgroundColor: theme.accent,
+    ...theme.btnFx,
     borderColor: theme.accent,
   },
   chipText: {
@@ -253,7 +256,7 @@ const makeStyles = (theme: AppTheme) =>
     marginBottom: Spacing.two,
   },
   dateText: {
-    color: theme.accent,
+    color: theme.ink,
     fontSize: 15,
     fontWeight: '700',
   },

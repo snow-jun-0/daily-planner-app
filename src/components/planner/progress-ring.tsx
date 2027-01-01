@@ -1,8 +1,9 @@
 import { useMemo } from 'react';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { CircularProgress } from './circular-progress';
 
+import { Text } from '@/components/ui/text';
 import type { AppTheme } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
 

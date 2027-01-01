@@ -15,7 +15,8 @@
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
-        "android.permission.SYSTEM_ALERT_WINDOW"
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "com.android.vending.BILLING"
       ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/android-icon-foreground.png",
@@ -31,6 +32,12 @@
     "plugins": [
       "expo-router",
       "expo-notifications",
+      [
+        "expo-font",
+        {
+          "fonts": ["./assets/fonts/GaeguBold.ttf"]
+        }
+      ],
       [
         "expo-splash-screen",
         {

@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { FlatList, StyleSheet, Text, View } from 'react-native';
+import { FlatList, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Text } from '@/components/ui/text';
 import { SubHeader } from '@/components/planner/settings-ui';
 import licenses from '@/constants/licenses.json';
 import type { AppTheme } from '@/constants/theme';
@@ -43,7 +44,7 @@ export default function LicensesScreen() {
 
 const makeStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    root: { flex: 1, backgroundColor: theme.paper },
+    root: { flex: 1, backgroundColor: theme.screen },
     content: { padding: Spacing.three, paddingBottom: Spacing.six },
     caption: { ...PlannerType.caption, color: theme.textSecondary, marginBottom: Spacing.three },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },

@@ -5,6 +5,7 @@ import type { ComponentProps } from 'react';
 import { StyleSheet, type ColorValue } from 'react-native';
 
 import type { AppTheme } from '@/constants/theme';
+import { HAND_FONT } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
 
 type IoniconName = ComponentProps<typeof Ionicons>['name'];
@@ -26,7 +27,8 @@ export default function TabsLayout() {
       initialRouteName="index"
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: theme.accent,
+        sceneStyle: { backgroundColor: 'transparent' },
+        tabBarActiveTintColor: theme.ink,
         tabBarInactiveTintColor: theme.faint,
         tabBarStyle: styles.tabBar,
         tabBarLabelStyle: styles.tabLabel,
@@ -62,10 +64,12 @@ const makeStyles = (theme: AppTheme) =>
     shadowOpacity: 0.06,
     shadowRadius: 8,
     shadowOffset: { width: 0, height: -2 },
-    elevation: 8,
+    // 반투명 탭바에 elevation을 주면 안쪽에 그림자가 비친다
+    elevation: theme.gradient ? 0 : 8,
   },
   tabLabel: {
-    fontSize: 11,
-    fontWeight: '600',
+    ...(theme.font === 'hand'
+      ? { fontFamily: HAND_FONT, fontSize: 13 }
+      : { fontSize: 11, fontWeight: '600' }),
   },
 });

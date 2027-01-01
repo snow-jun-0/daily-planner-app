@@ -1,6 +1,6 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -11,6 +11,7 @@ import {
   SubHeader,
   Toggle,
 } from '@/components/planner/settings-ui';
+import { Text } from '@/components/ui/text';
 import type { AppTheme } from '@/constants/theme';
 import { PlannerRadius, PlannerType, Spacing } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
@@ -177,7 +178,7 @@ export default function NotificationsScreen() {
 
 const makeStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    root: { flex: 1, backgroundColor: theme.paper },
+    root: { flex: 1, backgroundColor: theme.screen },
     content: { padding: Spacing.three, gap: Spacing.four, paddingBottom: Spacing.six },
     block: { paddingVertical: 14, gap: 10 },
     caption: { ...PlannerType.caption, color: theme.textSecondary },

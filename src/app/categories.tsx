@@ -1,13 +1,14 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Text } from '@/components/ui/text';
 import { CategoryForm } from '@/components/planner/category-form';
 import { withAlpha } from '@/components/planner/mini-grid';
 import type { AppTheme } from '@/constants/theme';
-import { PlannerRadius, PlannerShadow, PlannerType } from '@/constants/theme';
+import { PlannerRadius, PlannerType, subjectText } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
 import { weekKeys } from '@/lib/date';
 import {
@@ -117,7 +118,7 @@ export default function CategoriesScreen() {
                   <View style={styles.rowIconSpace} />
                 )}
                 <Swatches color={c.color} styles={styles} />
-                <Text style={[styles.rowName, editId === c.id && { color: c.color }]}>
+                <Text style={[styles.rowName, editId === c.id && { color: subjectText(theme, c.color) }]}>
                   {locked ? '집중 (과목 없음)' : c.name}
                 </Text>
                 <Text style={styles.rowMeta}>
@@ -163,7 +164,7 @@ function Swatches({ color, styles }: { color: string; styles: ReturnType<typeof 
 
 const makeStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    root: { flex: 1, backgroundColor: theme.paper },
+    root: { flex: 1, backgroundColor: theme.screen },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -188,7 +189,7 @@ const makeStyles = (theme: AppTheme) =>
       borderRadius: PlannerRadius.card,
       padding: 16,
       gap: 12,
-      ...PlannerShadow,
+      ...theme.cardFx,
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 4 },
     rowBorder: { borderTopWidth: 1, borderTopColor: theme.line, paddingTop: 14 },
@@ -213,6 +214,7 @@ const makeStyles = (theme: AppTheme) =>
       alignItems: 'center',
       borderRadius: PlannerRadius.md,
       backgroundColor: theme.accent,
+      ...theme.btnFx,
     },
     okText: { ...PlannerType.bodyMedium, fontWeight: '700', color: theme.onAccent },
   });

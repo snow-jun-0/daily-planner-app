@@ -10,5 +10,7 @@ const list = Object.keys(pkg.dependencies)
     const license = typeof p.license === 'string' ? p.license : (p.license?.type ?? 'UNKNOWN');
     return { name, version: p.version, license };
   });
+// npm 패키지가 아닌 글꼴 (assets/fonts)
+list.push({ name: 'Gaegu (개구 글꼴)', version: '-', license: 'OFL-1.1' });
 writeFileSync('src/constants/licenses.json', JSON.stringify(list, null, 2) + '\n');
 console.log(`${list.length} packages`, [...new Set(list.map((l) => l.license))].join(', '));

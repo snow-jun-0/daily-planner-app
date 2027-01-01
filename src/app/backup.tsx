@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Modal, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import {
@@ -9,14 +9,13 @@ import {
   SettingsGroup,
   SettingsRow,
   SubHeader,
-  Toggle,
 } from '@/components/planner/settings-ui';
+import { Text } from '@/components/ui/text';
 import type { AppTheme } from '@/constants/theme';
-import { PlannerRadius, PlannerShadow, PlannerType, Spacing } from '@/constants/theme';
+import { PlannerRadius, PlannerType, Spacing } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
-import { usePrefs } from '@/hooks/use-prefs';
-import { signInWithGoogle, useAuthSession } from '@/lib/auth';
-import { backupCounts, getLastBackupAt, restoreFromCloud, uploadBackup } from '@/lib/backup';
+import { backupCounts, exportBackup, getLastBackupAt, pickBackup, restoreBackup } from '@/lib/backup';
+import type { BackupData } from '@/lib/backup-file';
 import { todayKey } from '@/lib/date';
 
 function fmtWhen(ms: number): string {
@@ -27,16 +26,15 @@ function fmtWhen(ms: number): string {
   return `${day} ${h < 12 ? '오전' : '오후'} ${h % 12 || 12}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
 
-/** E7 — 백업·동기화 (+ E8 복원 확인) */
+/** E7 — 백업·복원 (+ E8 복원 확인) */
 export default function BackupScreen() {
   const theme = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
-  const { session } = useAuthSession();
-  const [prefs, updatePrefs] = usePrefs();
   const [lastAt, setLastAt] = useState<number | null>(null);
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
   const [busy, setBusy] = useState(false);
-  const [confirm, setConfirm] = useState(false);
+  /** 고른 백업. 있으면 덮어쓰기 확인 창을 띄운다 */
+  const [picked, setPicked] = useState<BackupData | null>(null);
 
   const reload = useCallback(() => {
     void getLastBackupAt().then(setLastAt);
@@ -44,26 +42,36 @@ export default function BackupScreen() {
   }, []);
   useFocusEffect(reload);
 
-  const backupNow = async () => {
-    if (!session) {
-      void signInWithGoogle().catch((e: unknown) =>
-        Alert.alert('로그인 실패', e instanceof Error ? e.message : String(e)),
-      );
-      return;
-    }
+  /** 공유 시트·파일 선택·복원은 한 번에 하나만 */
+  const run = async (title: string, job: () => Promise<void>) => {
+    if (busy) return;
     setBusy(true);
-    const ok = await uploadBackup();
-    setBusy(false);
-    if (!ok) Alert.alert('백업 실패', '잠시 후 다시 시도해 주세요.');
-    reload();
+    try {
+      await job();
+    } catch (e) {
+      Alert.alert(title, e instanceof Error ? e.message : String(e));
+    } finally {
+      setBusy(false);
+    }
   };
 
-  const restore = async () => {
-    setConfirm(false);
-    const ok = await restoreFromCloud();
-    Alert.alert('백업 복원', ok ? '복원했어요. 앱을 다시 켜면 반영돼요.' : '클라우드에 백업이 없어요.');
-    reload();
-  };
+  const exportNow = () =>
+    run('백업하지 못했어요', async () => {
+      await exportBackup();
+      reload();
+    });
+
+  const pick = () =>
+    run('불러오지 못했어요', async () => {
+      setPicked(await pickBackup());
+    });
+
+  const restore = () =>
+    run('복원하지 못했어요', async () => {
+      const data = picked;
+      setPicked(null);
+      if (data) await restoreBackup(data);
+    });
 
   const items = counts
     ? [
@@ -77,49 +85,20 @@ export default function BackupScreen() {
 
   return (
     <SafeAreaView style={styles.root} edges={['top']}>
-      <SubHeader title="백업·동기화" />
+      <SubHeader title="백업 · 복원" />
       <ScrollView contentContainerStyle={styles.content}>
         <View style={styles.hero}>
           <View style={styles.heroIcon}>
-            <Ionicons
-              name={session ? 'cloud-done-outline' : 'cloud-offline-outline'}
-              size={30}
-              color={session ? theme.green : theme.textSecondary}
-            />
+            <Ionicons name="save-outline" size={30} color={theme.textSecondary} />
           </View>
-          <Text style={styles.heroTitle}>
-            {!session ? '이 기기에만 저장 중' : lastAt ? '모두 백업됨' : '아직 백업 안 됨'}
-          </Text>
+          <Text style={styles.heroTitle}>이 기기에만 저장 중</Text>
           <Text style={styles.caption}>
-            {!session
-              ? '구글로 로그인하면 클라우드에 백업돼요'
-              : lastAt
-                ? `마지막 백업 · ${fmtWhen(lastAt)}`
-                : '지금 백업을 눌러 첫 백업을 만들어요'}
+            {lastAt ? `마지막 백업 파일 · ${fmtWhen(lastAt)}` : '아직 백업 파일을 만들지 않았어요'}
           </Text>
-          {session?.user.email ? (
-            <View style={styles.account}>
-              <Ionicons name="logo-google" size={14} color={theme.textSecondary} />
-              <Text style={styles.caption}>{session.user.email}</Text>
-            </View>
-          ) : null}
-          <Pressable style={styles.primaryBtn} onPress={() => void backupNow()} disabled={busy}>
-            <Text style={styles.primaryText}>
-              {!session ? '구글로 로그인' : busy ? '백업 중…' : '지금 백업'}
-            </Text>
+          <Pressable style={styles.primaryBtn} onPress={() => void exportNow()} disabled={busy}>
+            <Text style={styles.primaryText}>백업 파일 내보내기</Text>
           </Pressable>
         </View>
-
-        <SettingsGroup>
-          <SettingsRow
-            icon="sync-outline"
-            title="자동 백업"
-            subtitle="데이터가 바뀌면 자동으로 저장해요"
-            right={
-              <Toggle value={prefs.autoBackup} onChange={(v) => updatePrefs({ autoBackup: v })} />
-            }
-          />
-        </SettingsGroup>
 
         <SettingsGroup label="백업 항목">
           {items.map((it, i) => (
@@ -130,23 +109,21 @@ export default function BackupScreen() {
           ))}
         </SettingsGroup>
 
-        {session ? (
-          <SettingsGroup label="복원">
-            <SettingsRow
-              icon="cloud-download-outline"
-              title="백업에서 복원"
-              subtitle="이 기기의 데이터를 백업으로 덮어써요"
-              onPress={() => setConfirm(true)}
-            />
-          </SettingsGroup>
-        ) : null}
+        <SettingsGroup label="복원">
+          <SettingsRow
+            icon="folder-open-outline"
+            title="백업 파일 불러오기"
+            subtitle="이 기기의 기록을 백업으로 바꿔요"
+            onPress={() => void pick()}
+          />
+        </SettingsGroup>
 
         <Text style={[styles.caption, styles.center]}>
-          앱을 삭제해도 같은 구글 계정으로 로그인하면 복원할 수 있어요.
+          앱을 지우면 기록도 사라져요. 백업 파일을 드라이브 같은 안전한 곳에 저장해 두세요.
         </Text>
       </ScrollView>
 
-      <Modal visible={confirm} transparent animationType="fade" onRequestClose={() => setConfirm(false)}>
+      <Modal visible={picked != null} transparent animationType="fade" onRequestClose={() => setPicked(null)}>
         <View style={styles.backdrop}>
           <View style={styles.dialog}>
             <View style={styles.warnIcon}>
@@ -154,11 +131,10 @@ export default function BackupScreen() {
             </View>
             <Text style={styles.dialogTitle}>백업으로 덮어쓸까요?</Text>
             <Text style={[styles.caption, styles.center]}>
-              이 기기의 할 일·일정·메모·타임테이블이{' '}
-              {lastAt ? `${fmtWhen(lastAt)} ` : ''}백업으로 교체됩니다. 되돌릴 수 없어요.
+              이 기기의 모든 기록과 설정이 백업으로 교체되고 앱이 다시 켜져요. 되돌릴 수 없어요.
             </Text>
             <View style={styles.dialogBtns}>
-              <Pressable style={styles.cancelBtn} onPress={() => setConfirm(false)}>
+              <Pressable style={styles.cancelBtn} onPress={() => setPicked(null)}>
                 <Text style={styles.cancelText}>취소</Text>
               </Pressable>
               <Pressable style={styles.dangerBtn} onPress={() => void restore()}>
@@ -174,7 +150,7 @@ export default function BackupScreen() {
 
 const makeStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    root: { flex: 1, backgroundColor: theme.paper },
+    root: { flex: 1, backgroundColor: theme.screen },
     content: { padding: Spacing.three, gap: Spacing.four, paddingBottom: Spacing.six },
     caption: { ...PlannerType.caption, color: theme.textSecondary },
     center: { textAlign: 'center' },
@@ -184,7 +160,7 @@ const makeStyles = (theme: AppTheme) =>
       padding: Spacing.four,
       alignItems: 'center',
       gap: 6,
-      ...PlannerShadow,
+      ...theme.cardFx,
     },
     heroIcon: {
       width: 64,
@@ -196,13 +172,13 @@ const makeStyles = (theme: AppTheme) =>
       marginBottom: 6,
     },
     heroTitle: { ...PlannerType.titleM, color: theme.ink },
-    account: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 4 },
     primaryBtn: {
       alignSelf: 'stretch',
       marginTop: 14,
       paddingVertical: 15,
       borderRadius: PlannerRadius.md,
       backgroundColor: theme.accent,
+      ...theme.btnFx,
       alignItems: 'center',
     },
     primaryText: { ...PlannerType.bodyMedium, fontWeight: '700', color: theme.onAccent },
@@ -213,7 +189,7 @@ const makeStyles = (theme: AppTheme) =>
       padding: Spacing.four,
     },
     dialog: {
-      backgroundColor: theme.card,
+      backgroundColor: theme.sheet,
       borderRadius: PlannerRadius.lg,
       padding: Spacing.four,
       alignItems: 'center',

@@ -6,13 +6,16 @@ import {
   type ErrorBoundaryProps,
 } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
-import { useEffect } from 'react';
-import { LogBox, Pressable, StyleSheet, Text, useColorScheme, View } from 'react-native';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useMemo } from 'react';
+import { LogBox, Pressable, StyleSheet, useColorScheme, View } from 'react-native';
 
+import { Text } from '@/components/ui/text';
 import { AnimatedSplashOverlay } from '@/components/animated-icon';
 import { BadgeCelebration } from '@/components/planner/badge-celebration';
 import { Planner, PlannerDark, PlannerRadius, PlannerType } from '@/constants/theme';
-import { PlannerThemeProvider, useThemeControl } from '@/constants/theme-context';
+import { ThemeBackground } from '@/components/ui/theme-background';
+import { PlannerThemeProvider, useTheme } from '@/constants/theme-context';
 import { initPro } from '@/lib/pro';
 
 SplashScreen.preventAutoHideAsync();
@@ -31,14 +34,22 @@ export default function RootLayout() {
 }
 
 function RootNavigator() {
-  const { isDark } = useThemeControl();
+  const theme = useTheme();
+  const navTheme = useMemo(() => {
+    const base = theme.isDark ? DarkTheme : DefaultTheme;
+    return { ...base, colors: { ...base.colors, background: theme.paper } };
+  }, [theme]);
   useEffect(() => {
     void initPro();
   }, []);
   return (
-    <ThemeProvider value={isDark ? DarkTheme : DefaultTheme}>
+    <ThemeProvider value={navTheme}>
+      <StatusBar style={theme.isDark ? 'light' : 'dark'} />
       <AnimatedSplashOverlay />
-      <Stack screenOptions={{ headerShown: false }} />
+      <Stack
+        screenOptions={{ headerShown: false }}
+        screenLayout={({ children }) => <ThemeBackground>{children}</ThemeBackground>}
+      />
       <BadgeCelebration />
     </ThemeProvider>
   );

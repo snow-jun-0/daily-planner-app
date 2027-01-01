@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Text, TextInput } from '@/components/ui/text';
 import { withAlpha } from '@/components/planner/mini-grid';
 import type { AppTheme } from '@/constants/theme';
-import { PlannerRadius, PlannerShadow, PlannerType, Spacing } from '@/constants/theme';
+import { PlannerRadius, PlannerType, Spacing } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
 import {
   applyTemplate,
@@ -206,7 +207,7 @@ export default function TemplatesScreen() {
 
 const makeStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    root: { flex: 1, backgroundColor: theme.paper },
+    root: { flex: 1, backgroundColor: theme.screen },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -231,7 +232,7 @@ const makeStyles = (theme: AppTheme) =>
       borderRadius: PlannerRadius.card,
       padding: Spacing.three,
       gap: 14,
-      ...PlannerShadow,
+      ...theme.cardFx,
     },
     cardTop: { flexDirection: 'row', gap: 14 },
     preview: {
@@ -286,6 +287,7 @@ const makeStyles = (theme: AppTheme) =>
       paddingVertical: 16,
       borderRadius: PlannerRadius.md,
       backgroundColor: theme.accent,
+      ...theme.btnFx,
       alignItems: 'center',
     },
     primaryText: { ...PlannerType.bodyMedium, fontWeight: '700', color: theme.onAccent },

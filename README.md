@@ -13,7 +13,7 @@
 하루(06시~익일 02시)를 10분 단위 격자로 나누고, 손가락으로 쓱 드래그해 과목별 계획을 칠합니다.
 집중 타이머를 켜면 지금 시각의 칸이 1분 단위로 실시간 차오르고, 실제로 채운 칸만 TOTAL TIME에 쌓입니다.
 
-기록은 기본적으로 기기에만 저장되고, 원하면 구글 로그인으로 클라우드에 백업할 수 있습니다. 광고는 없습니다.
+로그인 없이 쓰고, 기록은 기기에만 저장됩니다. 백업은 파일로 내보내고 불러옵니다. 광고는 없습니다.
 
 ## 핵심 기능
 
@@ -23,9 +23,11 @@
 - **연속 기록 · 배지** — 불꽃 "N일 연속" + 최장 기록, 첫 집중·7일 연속·누적 100시간 등 배지 11종과 획득 축하
 - **통계** — 월간 TOTAL TIME·계획 달성률, 과목별 실제/계획, 요일×시간대 히트맵, 주간 공유 카드
 - **오늘 일정 · 할 일 · 메모 · D-Day** — 격자 왼쪽 레인에 오늘만의 특별 일정
+- **주간 시간표** — 수업·알바·운동·할 일처럼 매주 반복되는 것을 요일별로 등록. 오늘 화면 일정 레인에 자동 표시
+- **앱 테마 4종** — 클린 화이트·반투명·다이어리(손글씨)·다크. 글씨체·색·카드 모양·과목 색이 한 번에 바뀜
 - **홈 화면 위젯** — 오늘 요약 / 오늘 전체 (Android)
-- **클라우드 백업** — 구글 로그인 후 자동 백업·새 기기 자동 복원, 계정 탈퇴 지원
-- **Pro 구독** — 고급 통계·공유 카드 스타일·테마 (기본 기능은 무료로 제한 없이)
+- **파일 백업** — 기록 전체를 파일로 내보내고, 새 기기에서 불러와 복원
+- **전부 무료** — 광고·로그인·결제 없음 (RevenueCat 구독 결제는 구현해 두고 `PRO_ENABLED`로 꺼 둠)
 
 ## 기술 스택
 
@@ -35,9 +37,8 @@
 | 라우팅 | Expo Router (파일 기반) |
 | 애니메이션 | Reanimated 4 (CSS transition/keyframes) · expo-haptics |
 | 그래픽 | react-native-svg (타이머 다이얼, 진행 링) |
-| 저장 | AsyncStorage (로컬 우선) |
-| 백엔드 | Supabase — Google OAuth(PKCE) 로그인, 백업 테이블(RLS), 계정 삭제 RPC |
-| 결제 | RevenueCat (Google Play 구독) |
+| 저장 | AsyncStorage (서버 없음) |
+| 결제 | RevenueCat (Google Play 구독) — 구현 완료, 출시 버전에서는 비활성화 |
 | 알림 · 위젯 | expo-notifications · react-native-android-widget |
 | 네이티브 모듈 | 로컬 Expo 모듈 `modules/expo-screen-pin` (Kotlin, 화면 고정) |
 | 빌드 | EAS Build (production AAB / preview APK) |
@@ -51,7 +52,7 @@ src/
   lib/            도메인 로직 — timetable(격자 기록), pomodoro(타이머), stats, badges, backup, pro …
   constants/      디자인 토큰(라이트/다크 테마)
 modules/          로컬 네이티브 모듈 (expo-screen-pin)
-supabase/         테이블·함수 SQL
+supabase/         예전 클라우드 백업용 SQL (지금은 안 씀)
 scripts/          검증 스크립트(*.check.mjs), 라이선스 목록 생성
 ```
 
@@ -63,9 +64,10 @@ npx expo run:android          # 개발 빌드 설치 + 실행 (네이티브 모�
 npx tsc --noEmit --skipLibCheck
 node --experimental-strip-types --no-warnings scripts/streak.check.mjs
 node --experimental-strip-types --no-warnings scripts/live-fill.check.mjs
+node --experimental-strip-types --no-warnings scripts/backup-file.check.mjs
 ```
 
-환경 변수: `.env.example`을 `.env.local`로 복사해 RevenueCat 공개 SDK 키를 넣습니다. Supabase 설정은 `supabase/*.sql`을 대시보드 SQL Editor에서 실행합니다.
+환경 변수(구독을 켤 때만): `.env.example`을 `.env.local`로 복사해 RevenueCat 공개 SDK 키를 넣습니다.
 
 ## 만든 사람
 

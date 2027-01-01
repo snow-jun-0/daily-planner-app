@@ -1,10 +1,11 @@
 import * as Sharing from 'expo-sharing';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { captureRef } from 'react-native-view-shot';
 
+import { Text } from '@/components/ui/text';
 import { withAlpha } from '@/components/planner/mini-grid';
 import { Segmented, SubHeader, Toggle } from '@/components/planner/settings-ui';
 import { hourActuals } from '@/components/planner/week-grid';
@@ -175,7 +176,7 @@ export default function ShareWeekScreen() {
 
 const makeStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    root: { flex: 1, backgroundColor: theme.paper },
+    root: { flex: 1, backgroundColor: theme.screen },
     content: { padding: Spacing.three, gap: Spacing.three, paddingBottom: Spacing.six },
     card: { borderRadius: PlannerRadius.lg, padding: 22, gap: 3 },
     caption: { ...PlannerType.caption, color: theme.textSecondary },
@@ -211,6 +212,7 @@ const makeStyles = (theme: AppTheme) =>
       paddingVertical: 15,
       borderRadius: PlannerRadius.md,
       backgroundColor: theme.accent,
+      ...theme.btnFx,
       alignItems: 'center',
     },
     primaryText: { ...PlannerType.bodyMedium, fontWeight: '700', color: theme.onAccent },

@@ -6,6 +6,12 @@ import { useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 import Purchases, { type CustomerInfo, type PurchasesPackage } from 'react-native-purchases';
 
+/**
+ * 유료 구독 스위치. 1차 출시는 전부 무료라 꺼 둔다: 모든 기능이 열리고 Pro 화면이 숨고 RevenueCat을 부르지 않는다.
+ * 켤 때 함께 할 일: app.json·AndroidManifest의 BILLING 차단 해제, legal.tsx 방침·약관에 구독 내용 추가.
+ */
+export const PRO_ENABLED = false;
+
 // TODO(출시): RevenueCat 대시보드 > Project > API keys 의 공개 SDK 키를 .env에 넣는다.
 //   EXPO_PUBLIC_RC_ANDROID_KEY=goog_xxx
 //   EXPO_PUBLIC_RC_IOS_KEY=appl_xxx
@@ -36,7 +42,7 @@ export type ProState = {
 };
 
 let state: ProState = {
-  isPro: false,
+  isPro: !PRO_ENABLED,
   available: false,
   plan: null,
   renewsAt: null,
@@ -83,7 +89,7 @@ let initialized = false;
 export async function initPro(): Promise<void> {
   if (initialized) return;
   initialized = true;
-  if (!API_KEY || Platform.OS === 'web') return;
+  if (!PRO_ENABLED || !API_KEY || Platform.OS === 'web') return;
   try {
     Purchases.configure({ apiKey: API_KEY });
     Purchases.addCustomerInfoUpdateListener(applyCustomerInfo);
@@ -145,7 +151,7 @@ export async function restorePro(): Promise<boolean> {
 
 /** 개발 빌드 전용: 결제 없이 Pro 켜고 끄기 */
 export function setDevPro(on: boolean): void {
-  if (!__DEV__) return;
+  if (!__DEV__ || !PRO_ENABLED) return;
   devPro = on;
   set({ isPro: on || (state.plan != null && state.available) });
 }

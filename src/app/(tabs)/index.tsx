@@ -1,5 +1,5 @@
 import { router, useFocusEffect } from 'expo-router';
-import { useCallback, useEffect, useRef, useState, useMemo } from 'react';
+import { useCallback, useEffect, useState, useMemo } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
@@ -16,11 +16,9 @@ import { addDays, formatHeaderLabel, formatMonthDay } from '@/lib/date';
 import { timetableDateKey } from '@/lib/timetable';
 import { loadEvents, saveEvents, type Event } from '@/lib/events';
 import { loadMemo, saveMemo } from '@/lib/memos';
-import { useAuthSession } from '@/lib/auth';
 import { getDDayCount, loadVisibleDDays } from '@/lib/dday';
 import { isOnboarded } from '@/lib/settings';
 import { consumePendingViewDate } from '@/lib/navigation';
-import { maybeRestoreOnLogin } from '@/lib/backup';
 import { createTask, loadTasks, saveTasks, type Task, type TaskPriority } from '@/lib/tasks';
 
 export default function DailyScreen() {
@@ -33,8 +31,6 @@ export default function DailyScreen() {
   const [memo, setMemo] = useState('');
   const [ddays, setDdays] = useState<DDayItem[]>([]);
   const [ddayModal, setDdayModal] = useState(false);
-  const { session } = useAuthSession();
-  const restoredFor = useRef<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const isToday = viewDate === timetableDateKey();
   const doneCount = tasks.filter((t) => t.done).length;
@@ -65,12 +61,6 @@ export default function DailyScreen() {
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      // 로그인 세션당 1회: 새 설치면 클라우드 백업 자동 복원
-      const uid = session?.user?.id;
-      if (uid && restoredFor.current !== uid) {
-        restoredFor.current = uid;
-        await maybeRestoreOnLogin().catch(() => {});
-      }
       const [t, e, m] = await Promise.all([
         loadTasks(viewDate),
         loadEvents(viewDate),
@@ -85,7 +75,7 @@ export default function DailyScreen() {
     return () => {
       cancelled = true;
     };
-  }, [viewDate, session]);
+  }, [viewDate]);
 
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
@@ -198,7 +188,7 @@ const makeStyles = (theme: AppTheme) =>
   StyleSheet.create({
   root: {
     flex: 1,
-    backgroundColor: theme.paper,
+    backgroundColor: theme.screen,
     alignItems: 'center',
   },
   safeArea: {

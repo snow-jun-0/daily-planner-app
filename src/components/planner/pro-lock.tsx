@@ -2,8 +2,9 @@ import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import type { ReactNode } from 'react';
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/text';
 import type { AppTheme } from '@/constants/theme';
 import { PlannerRadius, PlannerType } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
@@ -86,6 +87,7 @@ const makeStyles = (theme: AppTheme) =>
       paddingHorizontal: 14,
       borderRadius: PlannerRadius.md,
       backgroundColor: theme.accent,
+      ...theme.btnFx,
     },
     barBtnText: { ...PlannerType.labelStrong, color: theme.onAccent },
   });

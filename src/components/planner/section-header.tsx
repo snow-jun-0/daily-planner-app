@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/text';
 import { PlannerRadius, PlannerSerif, Spacing } from '@/constants/theme';
 import type { AppTheme } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
@@ -67,7 +68,7 @@ const makeStyles = (theme: AppTheme) =>
     opacity: 0.7,
   },
   addText: {
-    color: theme.accent,
+    color: theme.ink,
     fontSize: 13,
     fontWeight: '700',
   },

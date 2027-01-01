@@ -1,7 +1,8 @@
 import { useMemo } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 import Animated from 'react-native-reanimated';
 
+import { Text } from '@/components/ui/text';
 import type { AppTheme } from '@/constants/theme';
 import { PlannerType } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
@@ -36,6 +37,12 @@ export function cellColor(
   if (cell.actual) return catMap[cell.actual]?.color ?? FOCUS_CATEGORY.color;
   if (cell.planned) return withAlpha(catMap[cell.planned]?.color ?? FOCUS_CATEGORY.color, 0.28);
   return theme.surface;
+}
+
+/** 칸 테두리: 아직 안 채운 계획만 과목색 테두리, 나머지는 배경과 같아 안 보인다 */
+export function cellBorder(cell: Cell, catMap: Record<SubjectId, Category>): string {
+  if (cell.actual || !cell.planned) return 'transparent';
+  return catMap[cell.planned]?.color ?? FOCUS_CATEGORY.color;
 }
 
 export type LiveFill = { dateKey: string; idx: number; from: number; done: number; color: string };
@@ -122,7 +129,10 @@ export function MiniGrid({ day, catMap, rows, nowIdx = -1, showColHeader = true,
                 key={c}
                 style={[
                   styles.cell,
-                  { backgroundColor: cellColor(day.cells[idx] ?? {}, catMap, theme) },
+                  {
+                    backgroundColor: cellColor(day.cells[idx] ?? {}, catMap, theme),
+                    borderColor: cellBorder(day.cells[idx] ?? {}, catMap),
+                  },
                   idx === nowIdx && styles.cellNow,
                 ]}>
                 {live?.idx === idx && !day.cells[idx]?.actual ? <LiveFillBlocks live={live} /> : null}
@@ -149,6 +159,6 @@ const makeStyles = (theme: AppTheme) =>
       color: theme.textTertiary,
       fontWeight: '700',
     },
-    cell: { flex: 1, height: 22, borderRadius: 4, overflow: 'hidden' },
+    cell: { flex: 1, height: 22, borderRadius: 4, borderWidth: 1, overflow: 'hidden' },
     cellNow: { borderWidth: 1.5, borderColor: theme.red },
   });

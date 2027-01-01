@@ -1,12 +1,13 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Text } from '@/components/ui/text';
 import { priorityMeta } from '@/components/planner/todo-card';
 import type { AppTheme } from '@/constants/theme';
-import { PlannerRadius, PlannerShadow, PlannerType, Spacing } from '@/constants/theme';
+import { PlannerRadius, PlannerType, Spacing } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
 import { addDays, formatDisplayDate, todayKey } from '@/lib/date';
 import { requestViewDate } from '@/lib/navigation';
@@ -169,7 +170,7 @@ export default function AllTasksScreen() {
 
 const makeStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    root: { flex: 1, backgroundColor: theme.paper },
+    root: { flex: 1, backgroundColor: theme.screen },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -212,7 +213,7 @@ const makeStyles = (theme: AppTheme) =>
       borderRadius: PlannerRadius.card,
       paddingHorizontal: Spacing.three,
       paddingVertical: Spacing.one,
-      ...PlannerShadow,
+      ...theme.cardFx,
     },
     row: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingVertical: 12 },
     check: {

@@ -1,6 +1,7 @@
 import { useMemo } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 
+import { Text } from '@/components/ui/text';
 import { PlannerRadius, PlannerSerif, Spacing } from '@/constants/theme';
 import type { AppTheme } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
@@ -87,6 +88,7 @@ const makeStyles = (theme: AppTheme) =>
   },
   chip: {
     backgroundColor: theme.accent,
+    ...theme.btnFx,
     borderRadius: PlannerRadius.chip,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.one + 2,

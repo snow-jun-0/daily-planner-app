@@ -1,10 +1,11 @@
 import { useState, useMemo } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { PlannerCard } from './planner-card';
 import { SectionHeader } from './section-header';
 
-import { PlannerRadius, PlannerShadow, Spacing } from '@/constants/theme';
+import { Text, TextInput } from '@/components/ui/text';
+import { PlannerRadius, Spacing } from '@/constants/theme';
 import type { AppTheme } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
 import type { Task, TaskPriority } from '@/lib/tasks';
@@ -170,6 +171,7 @@ const makeStyles = (theme: AppTheme) =>
   },
   checkDone: {
     backgroundColor: theme.accent,
+    ...theme.btnFx,
     borderColor: theme.accent,
   },
   checkMark: {
@@ -219,7 +221,7 @@ const makeStyles = (theme: AppTheme) =>
     borderRadius: PlannerRadius.card,
     padding: Spacing.four,
     gap: Spacing.three,
-    ...PlannerShadow,
+    ...theme.cardFx,
   },
   modalTitle: {
     color: theme.ink,
@@ -270,6 +272,7 @@ const makeStyles = (theme: AppTheme) =>
   },
   modalBtnPrimary: {
     backgroundColor: theme.accent,
+    ...theme.btnFx,
   },
   modalBtnDisabled: {
     opacity: 0.4,

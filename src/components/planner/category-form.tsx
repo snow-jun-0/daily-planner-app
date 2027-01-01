@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
-import { Modal, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
+import { Text, TextInput } from '@/components/ui/text';
 import { withAlpha } from '@/components/planner/mini-grid';
 import type { AppTheme } from '@/constants/theme';
 import { PlannerRadius, PlannerType } from '@/constants/theme';
@@ -155,7 +156,7 @@ const makeStyles = (theme: AppTheme) =>
     },
     backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
     sheet: {
-      backgroundColor: theme.card,
+      backgroundColor: theme.sheet,
       borderTopLeftRadius: PlannerRadius.lg,
       borderTopRightRadius: PlannerRadius.lg,
       padding: 20,
@@ -175,6 +176,7 @@ const makeStyles = (theme: AppTheme) =>
     okBtn: {
       marginTop: 4,
       backgroundColor: theme.accent,
+      ...theme.btnFx,
       borderRadius: PlannerRadius.md,
       paddingVertical: 15,
       alignItems: 'center',

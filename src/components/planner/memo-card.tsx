@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState, useMemo } from 'react';
-import { StyleSheet, TextInput } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import { PlannerCard } from './planner-card';
 import { SectionHeader } from './section-header';
 
+import { TextInput } from '@/components/ui/text';
 import { PlannerRadius, Spacing } from '@/constants/theme';
 import type { AppTheme } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';

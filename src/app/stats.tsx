@@ -1,15 +1,16 @@
 import { Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Text } from '@/components/ui/text';
 import { CircularProgress } from '@/components/planner/circular-progress';
 import { withAlpha } from '@/components/planner/mini-grid';
 import { BADGES, isEarned, loadBadgeStats, loadEarned, type BadgeStats } from '@/lib/badges';
 import { ProLock } from '@/components/planner/pro-lock';
 import type { AppTheme } from '@/constants/theme';
-import { PlannerRadius, PlannerShadow, PlannerType, Spacing } from '@/constants/theme';
+import { PlannerRadius, PlannerType, Spacing } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
 import { addDays, todayKey } from '@/lib/date';
 import { loadMonthFocusStats } from '@/lib/stats';
@@ -483,7 +484,7 @@ function PlanFill({ agg, styles, theme }: { agg: Agg } & SP) {
 
 const makeStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    root: { flex: 1, backgroundColor: theme.paper },
+    root: { flex: 1, backgroundColor: theme.screen },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -506,7 +507,7 @@ const makeStyles = (theme: AppTheme) =>
       borderRadius: PlannerRadius.card,
       padding: Spacing.three,
       gap: 10,
-      ...PlannerShadow,
+      ...theme.cardFx,
     },
     cardHead: { flexDirection: 'row', alignItems: 'baseline', gap: 8 },
     cardTitle: { ...PlannerType.titleS, color: theme.ink },
@@ -533,7 +534,7 @@ const makeStyles = (theme: AppTheme) =>
     dot: { width: 8, height: 8, borderRadius: 4 },
     subjectName: { ...PlannerType.label, color: theme.ink, width: 44 },
     track: { flex: 1, height: 6, borderRadius: 3, overflow: 'hidden', flexDirection: 'row' },
-    subjectVal: { ...PlannerType.caption, color: theme.textSecondary, width: 82, textAlign: 'right' },
+    subjectVal: { ...PlannerType.caption, color: theme.textSecondary, minWidth: 82, textAlign: 'right' },
     heatRow: { flexDirection: 'row', alignItems: 'center', gap: 3 },
     heatAxis: { width: 22 },
     heatAxisText: { ...PlannerType.caption, fontSize: 10, color: theme.textTertiary },

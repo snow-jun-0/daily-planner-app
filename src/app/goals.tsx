@@ -1,14 +1,15 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { Text } from '@/components/ui/text';
 import { CircularProgress } from '@/components/planner/circular-progress';
 import { withAlpha } from '@/components/planner/mini-grid';
 import { SubHeader } from '@/components/planner/settings-ui';
 import type { AppTheme } from '@/constants/theme';
-import { PlannerRadius, PlannerShadow, PlannerType, Spacing } from '@/constants/theme';
+import { PlannerRadius, PlannerType, Spacing } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
 import { usePrefs } from '@/hooks/use-prefs';
 import { addDays } from '@/lib/date';
@@ -209,14 +210,14 @@ export default function GoalsScreen() {
 
 const makeStyles = (theme: AppTheme) =>
   StyleSheet.create({
-    root: { flex: 1, backgroundColor: theme.paper },
+    root: { flex: 1, backgroundColor: theme.screen },
     content: { padding: Spacing.three, gap: Spacing.three, paddingBottom: Spacing.six },
     card: {
       backgroundColor: theme.card,
       borderRadius: PlannerRadius.card,
       padding: Spacing.three,
       gap: 12,
-      ...PlannerShadow,
+      ...theme.cardFx,
     },
     caption: { ...PlannerType.caption, color: theme.textSecondary },
     label: { ...PlannerType.labelStrong, color: theme.ink },
