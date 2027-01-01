@@ -16,6 +16,7 @@ import { BadgeCelebration } from '@/components/planner/badge-celebration';
 import { Planner, PlannerDark, PlannerRadius, PlannerType } from '@/constants/theme';
 import { ThemeBackground } from '@/components/ui/theme-background';
 import { PlannerThemeProvider, useTheme } from '@/constants/theme-context';
+import { startCloudSync } from '@/lib/cloud-backup';
 import { initPro } from '@/lib/pro';
 import { startWidgetSync } from '@/lib/widget-sync';
 
@@ -44,6 +45,7 @@ function RootNavigator() {
     void initPro();
   }, []);
   useEffect(() => startWidgetSync(), []);
+  useEffect(() => startCloudSync(), []);
   return (
     <ThemeProvider value={navTheme}>
       <StatusBar style={theme.isDark ? 'light' : 'dark'} />

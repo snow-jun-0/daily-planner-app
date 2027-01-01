@@ -3,6 +3,7 @@ import { useCallback, useEffect, useState, useMemo } from 'react';
 import { AppState, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { CloudNotice } from '@/components/planner/cloud-notice';
 import { DayHeader } from '@/components/planner/day-header';
 import { MemoCard } from '@/components/planner/memo-card';
 import { TimetableGrid } from '@/components/planner/timetable-grid';
@@ -165,6 +166,8 @@ export default function DailyScreen() {
             onNext={handleNextDay}
             onToday={handleToday}
           />
+
+          <CloudNotice />
 
           <TodaySummaryCard progress={progress} ddays={ddays} onManage={() => setDdayModal(true)} />
 

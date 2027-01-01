@@ -177,7 +177,7 @@ export default function SettingsScreen() {
         <SettingsRow
           icon="save-outline"
           title="백업 · 복원"
-          subtitle="백업 파일로 내보내고 불러오기"
+          subtitle="구글 계정에 자동 저장 · 파일로 내보내기"
           onPress={() => router.push('/backup' as never)}
         />
         <Divider />

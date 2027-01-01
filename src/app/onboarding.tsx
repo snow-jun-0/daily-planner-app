@@ -100,6 +100,12 @@ export default function OnboardingScreen() {
           <Pressable style={[styles.primary, { backgroundColor: theme.paper }]} onPress={() => void finish()}>
             <Text style={[styles.primaryText, { color: theme.ink }]}>바로 시작하기</Text>
           </Pressable>
+          <Pressable
+            style={styles.restore}
+            onPress={() => router.push('/backup' as never)}
+            accessibilityRole="button">
+            <Text style={[styles.body, { color: theme.paper }]}>전에 쓰던 기록 가져오기</Text>
+          </Pressable>
         </View>
       </SafeAreaView>
     );
@@ -275,6 +281,7 @@ const makeStyles = (theme: AppTheme) =>
   StyleSheet.create({
     root: { flex: 1, backgroundColor: theme.screen, paddingHorizontal: Spacing.four },
     dark: { backgroundColor: theme.ink },
+    restore: { paddingVertical: 12, alignItems: 'center' },
     topBar: { alignItems: 'flex-end', paddingVertical: Spacing.three },
     center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12 },
     centerText: { textAlign: 'center' },

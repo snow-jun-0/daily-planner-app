@@ -1,5 +1,5 @@
 // ---------- 데이터 백업/복원 (AsyncStorage ↔ 백업 파일) ----------
-// 계정·서버 없이, 백업 파일을 공유 시트로 내보내고(드라이브·카톡·내 파일 등) 골라서 불러온다.
+// 구글 자동 백업(cloud-backup.ts)과 같은 형식. 계정 없이도 백업 파일을 공유 시트로 내보내고(드라이브·카톡·내 파일 등) 골라서 불러온다.
 
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { reloadAppAsync } from 'expo';
@@ -19,11 +19,16 @@ async function collectKeys(): Promise<string[]> {
   return (await AsyncStorage.getAllKeys()).filter(isBackupKey);
 }
 
-/** 백업 파일을 만들어 공유 시트를 연다. 실제로 저장했는지는 OS가 알려주지 않는다. */
-export async function exportBackup(): Promise<void> {
+/** 백업에 담을 이 기기의 모든 기록 */
+export async function collectBackup(): Promise<BackupData> {
   const data: BackupData = {};
   for (const [k, v] of await AsyncStorage.multiGet(await collectKeys())) if (v != null) data[k] = v;
+  return data;
+}
 
+/** 백업 파일을 만들어 공유 시트를 연다. 실제로 저장했는지는 OS가 알려주지 않는다. */
+export async function exportBackup(): Promise<void> {
+  const data = await collectBackup();
   const file = new File(Paths.cache, `daily-planner-backup-${todayKey()}.json`);
   file.create({ overwrite: true });
   file.write(serializeBackup(data, new Date()));
