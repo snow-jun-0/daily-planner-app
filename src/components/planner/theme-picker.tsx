@@ -10,15 +10,7 @@ import type { AppTheme, AppThemeId } from '@/constants/theme';
 import { PlannerRadius, PlannerType, THEME_IDS, THEME_INFO, THEMES, themedTextStyle } from '@/constants/theme';
 import { useTheme, useThemeControl } from '@/constants/theme-context';
 import { setPrefs } from '@/lib/settings';
-import { FOCUS_CATEGORY, loadCategories, PALETTES, recolorCategories, saveCategories, type PaletteId } from '@/lib/timetable';
-
-/** 앱 테마와 짝이 되는 과목 색 팔레트 */
-export const THEME_PALETTE: Record<AppThemeId, PaletteId> = {
-  clean: 'base',
-  glass: 'glass',
-  diary: 'diary',
-  dark: 'neon',
-};
+import { FOCUS_CATEGORY, loadCategories, PALETTES, recolorCategories, saveCategories, THEME_PALETTE, type PaletteId } from '@/lib/timetable';
 
 /** 미리보기 칸: a=실제, p=계획, .=빈칸 (뒤 숫자는 팔레트 순서) */
 const PREVIEW = ['a0', 'a0', 'a0', 'p0', '.', '.', '.', 'a3', 'a3', 'a3', 'p3', 'p3', 'p1', 'p1', 'p1', '.', '.', '.'];

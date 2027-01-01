@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState, useMemo } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { AppState, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { DayHeader } from '@/components/planner/day-header';
@@ -77,21 +77,30 @@ export default function DailyScreen() {
     };
   }, [viewDate]);
 
+  const reload = useCallback(async () => {
+    const [t, e, m] = await Promise.all([
+      loadTasks(viewDate),
+      loadEvents(viewDate),
+      loadMemo(viewDate),
+    ]);
+    setTasks(t);
+    setEvents(e);
+    setMemo(m);
+  }, [viewDate]);
+
   const onRefresh = useCallback(async () => {
     setRefreshing(true);
-    try {
-      const [t, e, m] = await Promise.all([
-        loadTasks(viewDate),
-        loadEvents(viewDate),
-        loadMemo(viewDate),
-      ]);
-      setTasks(t);
-      setEvents(e);
-      setMemo(m);
-    } finally {
-      setRefreshing(false);
-    }
-  }, [viewDate]);
+    await reload();
+    setRefreshing(false);
+  }, [reload]);
+
+  // 홈 화면 위젯에서 체크한 할 일을 앱으로 돌아왔을 때 반영
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s === 'active') void reload();
+    });
+    return () => sub.remove();
+  }, [reload]);
 
   function persistTasks(next: Task[]) {
     setTasks(next);

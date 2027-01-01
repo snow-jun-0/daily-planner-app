@@ -175,7 +175,7 @@ export function setFocusSubject(id: SubjectId): void {
   emit();
 }
 
-let initialized = false;
+let initializing: Promise<void> | null = null;
 const listeners = new Set<() => void>();
 
 let stopAlarmFn: (() => void) | null = null;
@@ -207,9 +207,11 @@ export function getState(): PomodoroState {
 }
 
 /** Loads persisted settings/session count once; safe to call from every mount. */
-export async function ensureInitialized(): Promise<void> {
-  if (initialized) return;
-  initialized = true;
+export function ensureInitialized(): Promise<void> {
+  return (initializing ??= initialize());
+}
+
+async function initialize(): Promise<void> {
   const today = todayKey();
   const [settings, sessionsDone] = await Promise.all([loadSettings(), loadSessionsDone(today)]);
   state = {

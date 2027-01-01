@@ -183,5 +183,10 @@
     "name": "Gaegu (개구 글꼴)",
     "version": "-",
     "license": "OFL-1.1"
+  },
+  {
+    "name": "Noto Serif KR",
+    "version": "-",
+    "license": "OFL-1.1"
   }
 ]

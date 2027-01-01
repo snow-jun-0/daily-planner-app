@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Text, TextInput } from '@/components/ui/text';
 import { MiniGrid, withAlpha } from '@/components/planner/mini-grid';
-import { THEME_PALETTE, ThemePicker } from '@/components/planner/theme-picker';
+import { ThemePicker } from '@/components/planner/theme-picker';
 import { TimeTimerDial } from '@/components/planner/time-timer-dial';
 import type { AppTheme } from '@/constants/theme';
 import { PlannerRadius, PlannerSerif, PlannerType, Spacing, subjectText } from '@/constants/theme';
@@ -18,6 +18,7 @@ import {
   createCategory,
   FOCUS_CATEGORY,
   PALETTES,
+  THEME_PALETTE,
   saveCategories,
   type Category,
   type Cell,

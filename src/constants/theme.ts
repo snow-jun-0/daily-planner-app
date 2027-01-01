@@ -265,6 +265,8 @@ export function subjectText(theme: AppTheme, color: string): string {
 
 /** 손글씨 글꼴 — android assets/fonts/GaeguBold.ttf (app.json expo-font 플러그인) */
 export const HAND_FONT = 'GaeguBold';
+/** 위젯 제목용 명조 — 위젯은 시스템 명조를 못 쓴다 */
+export const TITLE_FONT = 'NotoSerifKRSemi';
 
 /** Serif family for planner headings (system serif until custom fonts land). */
 export const PlannerSerif = Platform.select({

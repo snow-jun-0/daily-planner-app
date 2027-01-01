@@ -5,6 +5,8 @@
 import { streakOf } from './date';
 import { getItem, getKeysWithPrefix, setItem } from './storage';
 
+import type { AppThemeId } from '@/constants/theme';
+
 export type SubjectId = string;
 
 /** 과목/카테고리 (전역 저장) */
@@ -241,6 +243,14 @@ export const PALETTES = {
   },
 } as const;
 export type PaletteId = keyof typeof PALETTES;
+
+/** 앱 테마와 짝이 되는 과목 색 팔레트 */
+export const THEME_PALETTE: Record<AppThemeId, PaletteId> = {
+  clean: 'base',
+  glass: 'glass',
+  diary: 'diary',
+  dark: 'neon',
+};
 
 /** 과목 색을 다른 팔레트의 같은 자리 색으로 바꾼다. 팔레트에 없는 색은 그대로 둔다 */
 export function recolorCategories(cats: Category[], to: PaletteId): Category[] {

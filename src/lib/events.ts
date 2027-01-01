@@ -1,6 +1,5 @@
 import { todayKey } from './date';
 import { getItem, setItem } from './storage';
-import { syncWidgets } from './widget-sync';
 
 export type EventColor = 'highlight' | 'green' | 'blue' | 'red' | 'sage';
 
@@ -32,7 +31,6 @@ export async function loadEvents(date: string): Promise<Event[]> {
 
 export async function saveEvents(date: string, events: Event[]): Promise<void> {
   await setItem(eventsKey(date), events);
-  if (date === todayKey()) void syncWidgets();
 }
 
 export function createEvent(title: string, start: number, end: number, color: EventColor): Event {

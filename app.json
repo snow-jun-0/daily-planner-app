@@ -35,7 +35,9 @@
       [
         "expo-font",
         {
-          "fonts": ["./assets/fonts/GaeguBold.ttf"]
+          "fonts": [
+            "./assets/fonts/GaeguBold.ttf"
+          ]
         }
       ],
       [
@@ -50,34 +52,173 @@
       [
         "react-native-android-widget",
         {
+          "fonts": [
+            "./assets/fonts/GaeguBold.ttf",
+            "./assets/fonts/NotoSerifKRSemi.ttf"
+          ],
           "widgets": [
             {
-              "name": "Today",
-              "label": "오늘 요약",
-              "description": "오늘 남은 할일과 다음 일정",
-              "minWidth": "110dp",
-              "minHeight": "110dp",
-              "targetCellWidth": 2,
-              "targetCellHeight": 2,
-              "resizeMode": "horizontal|vertical",
-              "updatePeriodMillis": 1800000
-            },
-            {
-              "name": "TodayBig",
-              "label": "오늘 전체",
-              "description": "오늘 일정과 할일 전체 보기",
+              "name": "Timetable",
+              "label": "주간 시간표",
+              "description": "매주 반복되는 수업·알바·할 일",
               "minWidth": "250dp",
               "minHeight": "250dp",
               "targetCellWidth": 4,
               "targetCellHeight": 4,
+              "previewImage": "./assets/widgets/timetable.png",
               "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable|configuration_optional",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "WeekPlan",
+              "label": "주간 공부 계획",
+              "description": "이번 주에 언제 무엇을 했는지",
+              "minWidth": "250dp",
+              "minHeight": "250dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 4,
+              "previewImage": "./assets/widgets/weekplan.png",
+              "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable|configuration_optional",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "DayGrid",
+              "label": "하루 격자",
+              "description": "오늘 전체와 지금·다음 계획",
+              "minWidth": "250dp",
+              "minHeight": "250dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 4,
+              "previewImage": "./assets/widgets/daygrid.png",
+              "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable|configuration_optional",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "NowGrid",
+              "label": "지금 격자",
+              "description": "지금 시간대와 집중 시작 버튼",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/widgets/nowgrid.png",
+              "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable|configuration_optional",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "Grass",
+              "label": "집중 잔디밭",
+              "description": "집중한 날일수록 진하게",
+              "minWidth": "250dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/widgets/grass.png",
+              "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable|configuration_optional",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "NextEvent",
+              "label": "다음 일정",
+              "description": "바로 다음 일정 한 줄",
+              "minWidth": "250dp",
+              "minHeight": "40dp",
+              "targetCellWidth": 4,
+              "targetCellHeight": 1,
+              "previewImage": "./assets/widgets/nextevent.png",
+              "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable|configuration_optional",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "FocusTime",
+              "label": "집중 시간",
+              "description": "오늘 목표까지 얼마나 왔는지",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/widgets/focustime.png",
+              "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable|configuration_optional",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "NowClass",
+              "label": "지금 일정",
+              "description": "지금 하는 것과 끝나는 시각",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/widgets/nowclass.png",
+              "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable|configuration_optional",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "Todo",
+              "label": "할 일",
+              "description": "눌러서 바로 체크",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/widgets/todo.png",
+              "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable|configuration_optional",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "DDay",
+              "label": "D-Day",
+              "description": "가장 가까운 D-Day",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/widgets/dday.png",
+              "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable|configuration_optional",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "Streak",
+              "label": "연속 기록",
+              "description": "며칠째 이어 가는 중인지",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/widgets/streak.png",
+              "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable|configuration_optional",
+              "updatePeriodMillis": 1800000
+            },
+            {
+              "name": "Timer",
+              "label": "집중 타이머",
+              "description": "바로 집중 시작·멈추기",
+              "minWidth": "110dp",
+              "minHeight": "110dp",
+              "targetCellWidth": 2,
+              "targetCellHeight": 2,
+              "previewImage": "./assets/widgets/timer.png",
+              "resizeMode": "horizontal|vertical",
+              "widgetFeatures": "reconfigurable|configuration_optional",
               "updatePeriodMillis": 1800000
             }
           ]
         }
       ],
       "expo-sharing",
-      "./plugins/with-release-signing"
+      "./plugins/with-release-signing",
+      "./plugins/with-gradle-memory"
     ],
     "experiments": {
       "typedRoutes": true,

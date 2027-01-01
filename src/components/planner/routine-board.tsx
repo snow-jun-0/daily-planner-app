@@ -2,13 +2,12 @@ import { useMemo } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { withAlpha } from '@/components/planner/mini-grid';
-import { THEME_PALETTE } from '@/components/planner/theme-picker';
 import { Text } from '@/components/ui/text';
 import type { AppTheme } from '@/constants/theme';
 import { PlannerType } from '@/constants/theme';
 import { useTheme } from '@/constants/theme-context';
 import { blocksForDay, boardRange, fmtClock, type Routine } from '@/lib/routine-layout';
-import { PALETTES } from '@/lib/timetable';
+import { PALETTES, THEME_PALETTE } from '@/lib/timetable';
 
 export const DAY_NAMES = ['월', '화', '수', '목', '금', '토', '일'];
 const HOUR_H = 46;

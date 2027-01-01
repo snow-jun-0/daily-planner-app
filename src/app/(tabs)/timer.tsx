@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import type { ComponentProps } from 'react';
-import { useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { BackHandler, Modal, Pressable, StyleSheet, View } from 'react-native';
 
@@ -69,6 +69,14 @@ export default function TimerScreen() {
     const interval = setInterval(pomodoro.tick, TICK_MS);
     return () => clearInterval(interval);
   }, []);
+
+  // 홈 화면 위젯의 '집중 시작' (/timer?start=과목&min=남은 계획 분)
+  const { start, min } = useLocalSearchParams<{ start?: string; min?: string }>();
+  useEffect(() => {
+    if (!start) return;
+    router.setParams({ start: '', min: '' });
+    void pomodoro.ensureInitialized().then(() => pomodoro.startFocus(start, Number(min) || undefined));
+  }, [start, min]);
 
   // 타이머 작동 중엔 화면이 꺼지지 않게
   useEffect(() => {

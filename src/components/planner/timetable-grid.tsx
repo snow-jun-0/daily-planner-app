@@ -1,5 +1,5 @@
 import { Ionicons } from '@expo/vector-icons';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import * as Haptics from 'expo-haptics';
 import { PanResponder, Pressable, ScrollView, StyleSheet, View } from 'react-native';
@@ -132,6 +132,13 @@ export function TimetableGrid({
   const [routineSheet, setRoutineSheet] = useState<{ routine?: Routine; slot: RoutineSlot } | null>(
     null,
   );
+  // 홈 화면 위젯에서 열면 그 보기로 (예: /?view=routine)
+  const { view } = useLocalSearchParams<{ view?: string }>();
+  useEffect(() => {
+    if (!view || !(view in MODES)) return;
+    setMode(view as Mode);
+    router.setParams({ view: '' });
+  }, [view]);
   /** 일정 시트: undefined=닫힘, null=새 일정, Event=상세/수정 */
   const [evSheet, setEvSheet] = useState<Event | null | undefined>(undefined);
 

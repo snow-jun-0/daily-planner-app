@@ -17,6 +17,7 @@ import { Planner, PlannerDark, PlannerRadius, PlannerType } from '@/constants/th
 import { ThemeBackground } from '@/components/ui/theme-background';
 import { PlannerThemeProvider, useTheme } from '@/constants/theme-context';
 import { initPro } from '@/lib/pro';
+import { startWidgetSync } from '@/lib/widget-sync';
 
 SplashScreen.preventAutoHideAsync();
 
@@ -42,6 +43,7 @@ function RootNavigator() {
   useEffect(() => {
     void initPro();
   }, []);
+  useEffect(() => startWidgetSync(), []);
   return (
     <ThemeProvider value={navTheme}>
       <StatusBar style={theme.isDark ? 'light' : 'dark'} />

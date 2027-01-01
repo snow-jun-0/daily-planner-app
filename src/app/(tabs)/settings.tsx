@@ -164,6 +164,13 @@ export default function SettingsScreen() {
           value={THEME_INFO[appTheme].name}
           onPress={() => router.push('/theme' as never)}
         />
+        <Divider />
+        <SettingsRow
+          icon="apps-outline"
+          title="홈 화면 위젯"
+          subtitle="12가지 위젯을 미리 보고 추가하기"
+          onPress={() => router.push('/widgets' as never)}
+        />
       </SettingsGroup>
 
       <SettingsGroup label="데이터">

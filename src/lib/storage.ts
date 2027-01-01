@@ -8,8 +8,19 @@ export async function getItem<T>(key: string): Promise<T | null> {
   return JSON.parse(raw) as T;
 }
 
+const writeListeners = new Set<(key: string) => void>();
+
+/** 저장될 때마다 알림 (홈 화면 위젯 갱신용) */
+export function onStorageWrite(fn: (key: string) => void): () => void {
+  writeListeners.add(fn);
+  return () => {
+    writeListeners.delete(fn);
+  };
+}
+
 export async function setItem<T>(key: string, value: T): Promise<void> {
   await AsyncStorage.setItem(key, JSON.stringify(value));
+  writeListeners.forEach((fn) => fn(key));
 }
 
 export async function removeItem(key: string): Promise<void> {
